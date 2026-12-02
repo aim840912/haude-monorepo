@@ -66,6 +66,6 @@ Each of these started as a production incident or a wrong assumption by the agen
 
 ## Limits
 
-- CI reports on every code push but does not block deployment: the hosting platforms deploy on push independently. Since February 2026 it has run 114 times and failed 44 times; the latest run passes.
+- CI reports on every code push but does not block deployment: the hosting platforms deploy on push independently. From February to 2 December 2026 it ran 114 times and failed 44 times; the latest run passes.
 - A stricter gate — the agent cannot end its turn until the unit tests pass — is in trial on another project (281 tests, ~8 s) and is not enabled here.
 - The personal-layer configuration is private; this page describes what it does, not its contents.
