@@ -13,7 +13,7 @@ The core idea: **rules guide the AI, gates enforce.** Written instructions tell 
 | 127 commits carry a `Co-Authored-By: Claude` trailer | `git log -i --grep='co-authored-by: claude' --oneline \| wc -l` (the trailer was used Jan–Mar 2026; later commits omit it, so this undercounts) |
 | 4 agent instruction files, 1,162 lines | [`CLAUDE.md`](../CLAUDE.md), [`apps/web/CLAUDE.md`](../apps/web/CLAUDE.md), [`apps/api/CLAUDE.md`](../apps/api/CLAUDE.md), [`apps/admin/CLAUDE.md`](../apps/admin/CLAUDE.md) |
 | 22 recorded mistakes, each turned into a rule | "專案特定錯誤" (project-specific mistakes) section of [`CLAUDE.md`](../CLAUDE.md) |
-| 3-job CI gate on every push | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — build only runs after lint/type-check/audit and tests pass |
+| 3-job CI gate on every code push (docs-only changes skip it) | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) — build only runs after lint/type-check/audit and tests pass |
 | 100+ test files (unit, API e2e, Playwright) | `git ls-files \| grep -E '\.(spec\|test)\.tsx?$'` |
 
 ---
@@ -66,6 +66,6 @@ Each of these started as a production incident or a wrong assumption by the agen
 
 ## Limits
 
-- CI reports on every push but does not block deployment: the hosting platforms deploy on push independently. Since February 2026 it has run 114 times and failed 44 times; the latest run passes.
+- CI reports on every code push but does not block deployment: the hosting platforms deploy on push independently. Since February 2026 it has run 114 times and failed 44 times; the latest run passes.
 - A stricter gate — the agent cannot end its turn until the unit tests pass — is in trial on another project (281 tests, ~8 s) and is not enabled here.
 - The personal-layer configuration is private; this page describes what it does, not its contents.
