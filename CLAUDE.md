@@ -314,6 +314,7 @@ GET    /health/ready    # readiness，DB 斷線回 503
 - 唯一偽造不了的是 `cf-connecting-ip`：偽造它的請求在 Cloudflare 就被 403 擋掉。`x-vercel-forwarded-for` 直接打 onrender.com 可以偽造，⛔ 不可直接採用。
 - 限流鍵（`UserThrottlerGuard`）：已登入 → 驗證過的 JWT `sub`；匿名 → `cf-connecting-ip`。web／admin 都經過 Vercel 代理，所以匿名請求分到的是 **Vercel 出口 IP**（同一區域的使用者共用）。要再細分得先驗證 `x-vercel-proxy-signature`。
 - 重新實測：帶獨特的 User-Agent `curl` 一次（分別經 Vercel、直打 onrender.com），再到 Render Logs 找那一行的 headers。
+- **豁免限流一律用 `SkipAllThrottlers()`**（`common/throttler/throttlers.ts`），⛔ 不要用不帶參數的 `@SkipThrottle()`：它只跳過名叫 `default` 的限流器，我們的叫 `short`／`medium`／`long`，等於沒豁免，也不會報錯。**症狀**：Render 寄「Server failure detected on haude-api — HTTP health check failed with status code 429」（2026-12-21，`/health` 每秒超過 3 次就被擋）。回歸測試：`health-throttle.spec.ts`。
 
 ### 訂單狀態（改動前必讀）
 
