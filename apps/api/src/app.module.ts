@@ -6,6 +6,7 @@ import { buildPinoHttpOptions } from './common/logger/pino-http.options';
 import { envValidationSchema } from './config/env.validation';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
+import { THROTTLERS } from './common/throttler/throttlers';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
 import { AppController } from './app.controller';
@@ -53,24 +54,8 @@ import { AuditLogsModule } from './modules/audit-logs/audit-logs.module';
     // Scheduling - 排程任務（如訂單超時自動取消）
     ScheduleModule.forRoot(),
 
-    // Rate Limiting - 多層級速率限制
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 1000, // 1 秒
-        limit: 3, // 每秒最多 3 次請求
-      },
-      {
-        name: 'medium',
-        ttl: 10000, // 10 秒
-        limit: 20, // 每 10 秒最多 20 次請求
-      },
-      {
-        name: 'long',
-        ttl: 60000, // 1 分鐘
-        limit: 100, // 每分鐘最多 100 次請求
-      },
-    ]),
+    // Rate Limiting - 多層級速率限制（名稱清單與 SkipAllThrottlers 共用）
+    ThrottlerModule.forRoot([...THROTTLERS]),
 
     // Database & Storage
     PrismaModule,

@@ -1,10 +1,10 @@
 import { Controller, Get, HttpStatus, Logger, Res } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipAllThrottlers } from '@/common/throttler/throttlers';
 import type { Response } from 'express';
 import { PrismaService } from '@/prisma/prisma.service';
 
-@SkipThrottle() // 健康檢查不受速率限制
+@SkipAllThrottlers() // 健康檢查不受速率限制
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {

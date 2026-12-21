@@ -14,7 +14,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { SkipThrottle } from '@nestjs/throttler';
+import { SkipAllThrottlers } from '@/common/throttler/throttlers';
 import { Role } from '@prisma/client';
 import { SystemService } from './system.service';
 import { UpdateMaintenanceDto, CreateBannerDto } from './dto';
@@ -33,7 +33,7 @@ export class SystemController {
   constructor(private readonly systemService: SystemService) {}
 
   @Get('status')
-  @SkipThrottle() // 狀態檢查不受速率限制，方便前端輪詢
+  @SkipAllThrottlers() // 狀態檢查不受速率限制，方便前端輪詢
   @Cacheable(60)
   @ApiOperation({ summary: '取得系統狀態' })
   @ApiResponse({
