@@ -53,10 +53,13 @@ export default defineConfig({
   ],
 
   // 開發伺服器設定
-  webServer: {
-    command: 'pnpm dev',
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000,
-  },
+  // `pnpm dev` is fixed to 5173, so with E2E_BASE_URL the server must already run
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: 'pnpm dev',
+        url: baseURL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120 * 1000,
+      },
 })

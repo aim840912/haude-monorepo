@@ -1,4 +1,30 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, Page } from '@playwright/test'
+
+/**
+ * Open the products page and return what the API really sent. In development
+ * the page falls back to mock products when the API fails, so without this
+ * check the tests would stay green while the API is down.
+ */
+async function openProducts(page: Page) {
+  let products: { name: string; category: string }[] = []
+
+  // Read the body while intercepting: after a navigation the browser may have
+  // already discarded it, which made page.waitForResponse() flaky here
+  await page.route('**/api/v1/products', async (route) => {
+    let response = await route.fetch()
+    if (response.status() === 429) {
+      // All workers share one anonymous quota of 3 requests per second
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+      response = await route.fetch()
+    }
+    if (response.ok()) products = await response.json()
+    await route.fulfill({ response })
+  })
+
+  await page.goto('/zh-TW/products')
+  await expect.poll(() => products.length, { message: 'API returned no products' }).toBeGreaterThan(0)
+  return products
+}
 
 /**
  * 購物流程 E2E 測試
@@ -15,23 +41,14 @@ test.describe('購物流程', () => {
 
   test.describe('產品列表頁', () => {
     test('應該顯示產品列表頁面', async ({ page }) => {
-      await page.goto('/zh-TW/products')
+      const products = await openProducts(page)
 
-      // 驗證麵包屑導航中的「產品」文字
       await expect(page.getByLabel('麵包屑導航').getByText('產品')).toBeVisible()
-
-      // 至少要有一個產品標題（頁面資料由 API 載入）
-      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('嚴選茶品')
-      await expect(page.getByText('有現貨').first()).toBeVisible()
+      await expect(page.getByRole('heading', { name: products[0].name, exact: true })).toBeVisible()
     })
 
     test('分類篩選只顯示該分類的產品', async ({ page }) => {
-      await page.goto('/zh-TW/products')
-
-      const response = await page.request.get('/api/v1/products')
-      const body = await response.json()
-      const products: { name: string; category: string }[] = body.products ?? body.data ?? body
-
+      const products = await openProducts(page)
       const inside = products[0]
       const outside = products.find((p) => p.category !== inside.category)
       if (!outside) throw new Error('Seed data needs products in at least two categories')

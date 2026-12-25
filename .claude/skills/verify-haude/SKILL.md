@@ -30,9 +30,11 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:3001 pnpm --filter @haude/web exec nex
 pnpm dev:admin   # 只有改 admin 才需要
 ```
 
-就緒的樣子：`curl -s localhost:3001/health/ready` 回 `"database":"connected"`。
+就緒的樣子：`curl -s localhost:3001/health/ready` 回 `"database":"connected"`，而且 `start-api.sh` 沒有印 `REFUSED`（3001 已有別的 API，後面的檢查會打到那一個）。
 
 - **API 用 `start-api.sh` 起，不要用 `pnpm dev`**：腳本把資料庫、寄信、圖片儲存換成本機或假的值，不管 `.env` 寫什麼都不會碰到正式的這三樣（綠界金流沒有隔離，不要在這裡測付款）；也會先補套本機缺的 migration。沒有 `.env` 的新 worktree 也能用，先 `pnpm install`。
+- **本機資料庫是空的** → 起 API 時加 `--seed`。不要自己跑 `prisma db seed`：它讀 `.env` 的連線字串，而且會先刪光商品、門市、行程。
+- **畫面正常不代表 API 正常**：開發模式下商品 API 失敗時，網頁會悄悄改用假資料。看畫面前先確認 API 就緒。
 - **5173 已經有回應，先確認是不是 haude**（`curl -sL localhost:5173 | grep -o '豪德' | head -1`）。別的專案也用這個 port，而 Playwright 會沿用已在跑的伺服器，於是測到別的網站。不是 haude 就別關它，改用 5183：`start-api.sh` 的參數、`next dev -p`、下面的網址三處一起換。API 只收這個來源的寫入請求，不一致會回 403。
 
 ## 訂單流程

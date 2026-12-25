@@ -38,7 +38,7 @@ if (!check('dev login sets cookies', cookie.includes('access_token'),
 
 const { json: products } = await call('GET', '/products')
 const product = products.find((p) => p.isActive && p.stock > QUANTITY)
-if (!check('a product is in stock', product, 'seed the local database')) process.exit(1)
+if (!check('a product is in stock', product, 'restart with: start-api.sh <webOrigin> --seed (never run prisma db seed by hand, it reads .env)')) process.exit(1)
 const stock = async () => (await call('GET', `/products/${product.id}`)).json.stock
 const before = await stock()
 
