@@ -1,0 +1,2 @@
+# Shell scripts must stay LF: with autocrlf, bash fails on a CRLF checkout
+*.sh text eol=lf

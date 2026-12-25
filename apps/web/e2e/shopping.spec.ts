@@ -20,50 +20,29 @@ test.describe('購物流程', () => {
       // 驗證麵包屑導航中的「產品」文字
       await expect(page.getByLabel('麵包屑導航').getByText('產品')).toBeVisible()
 
-      // 等待產品載入
-      await page.waitForTimeout(2000)
-
-      // 驗證篩選區域存在
-      const filterSection = page.locator('input[placeholder*="搜尋"]').or(page.getByPlaceholder('搜尋'))
-      await expect(filterSection.first()).toBeVisible()
+      // 至少要有一個產品標題（頁面資料由 API 載入）
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('嚴選茶品')
+      await expect(page.getByText('有現貨').first()).toBeVisible()
     })
 
-    test('應該能搜尋產品', async ({ page }) => {
+    test('分類篩選只顯示該分類的產品', async ({ page }) => {
       await page.goto('/zh-TW/products')
 
-      // 等待頁面載入
-      await page.waitForTimeout(2000)
+      const response = await page.request.get('/api/v1/products')
+      const body = await response.json()
+      const products: { name: string; category: string }[] = body.products ?? body.data ?? body
 
-      // 找到搜尋輸入框
-      const searchInput = page.getByPlaceholder('搜尋產品').or(page.locator('input[type="text"]').first())
+      const inside = products[0]
+      const outside = products.find((p) => p.category !== inside.category)
+      if (!outside) throw new Error('Seed data needs products in at least two categories')
 
-      if (await searchInput.isVisible()) {
-        // 輸入搜尋關鍵字
-        await searchInput.fill('茶')
+      const nameOf = (name: string) => page.getByRole('heading', { name, exact: true })
+      await expect(nameOf(outside.name)).toBeVisible()
 
-        // 等待搜尋結果更新
-        await page.waitForTimeout(1000)
+      await page.getByRole('button', { name: inside.category, exact: true }).click()
 
-        // 搜尋後頁面應該顯示結果統計
-        await expect(page.getByText(/找到.*個產品/)).toBeVisible()
-      }
-    })
-
-    test('應該能切換排序方式', async ({ page }) => {
-      await page.goto('/zh-TW/products')
-
-      // 等待頁面載入
-      await page.waitForTimeout(2000)
-
-      // 找到排序下拉選單
-      const sortSelect = page.getByRole('combobox').or(page.locator('select'))
-
-      if (await sortSelect.first().isVisible()) {
-        // 選擇價格由低到高（使用 index 或 value）
-        await sortSelect.first().selectOption({ index: 1 }).catch(() => {
-          // 如果選項不存在，忽略錯誤
-        })
-      }
+      await expect(nameOf(inside.name)).toBeVisible()
+      await expect(nameOf(outside.name)).toHaveCount(0)
     })
   })
 

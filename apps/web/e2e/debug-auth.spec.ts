@@ -1,9 +1,12 @@
-import { test, expect } from '@playwright/test'
+import { test } from '@playwright/test'
 
 const PROD_URL = process.env.PLAYWRIGHT_PROD_URL ?? 'http://localhost:5173'
 const API_URL = process.env.PLAYWRIGHT_API_URL ?? 'http://localhost:3001'
 
 test('Debug: Google OAuth cookie flow', async ({ page, context }) => {
+  // Manual diagnostic: prints cookies, asserts nothing, and pauses for DevTools
+  test.skip(!process.env.DEBUG_AUTH, 'set DEBUG_AUTH=1 and run --headed')
+
   // Capture all API requests/responses
   const apiLogs: string[] = []
 

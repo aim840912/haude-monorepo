@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Override when another project already occupies 5173: reuseExistingServer would
+// otherwise silently run the suite against that other site.
+const baseURL = process.env.E2E_BASE_URL || 'http://localhost:5173'
+
 /**
  * Playwright E2E 測試配置
  *
@@ -28,7 +32,7 @@ export default defineConfig({
   // 全局設定
   use: {
     // 基礎 URL
-    baseURL: 'http://localhost:5173',
+    baseURL,
 
     // 失敗時記錄追蹤
     trace: 'on-first-retry',
@@ -51,7 +55,7 @@ export default defineConfig({
   // 開發伺服器設定
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:5173',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
   },

@@ -227,11 +227,7 @@ pnpm type-check                     # 2. 檢查前端型別
    - 管理後台功能 → `apps/admin`
    - API 端點 → `apps/api`
 3. **開發** - 使用 `pnpm dev` 開發
-4. **驗證** - 改完一個邏輯單元後執行（`/verify` 要由使用者輸入）：
-   ```bash
-   pnpm type-check   # 型別檢查（必做）
-   pnpm build        # 完整建置（確認無錯誤）
-   ```
+4. **驗證** - 用 `verify-haude` skill：依改動範圍選檢查（型別、測試、訂單流程、瀏覽器 e2e），並在本機實際跑起來看
 5. **提交** - 使用清晰的 commit message
 
 ### API 端點（現有）
@@ -280,8 +276,8 @@ GET    /health/ready    # readiness，DB 斷線回 503
 | **api** | 3001 | NestJS 後端 API |
 | **admin** | 5174 | Vite 管理後台 |
 
-啟動前若 port 被佔用，先 `pnpm kill:servers`（跨平台，清 5173 / 3001 / 5174）再啟動。
-不要改用其他 port：前後端 URL 是寫死的，換 port 就對不上。
+啟動前若 port 被佔用，先確認是誰在用：是 haude 殘留的服務才 `pnpm kill:servers`（它依 port 清，會連別的專案一起關）。
+平常不要改用其他 port：前後端 URL 是寫死的，換 port 就對不上。5173 被別的專案佔用時的臨時做法見 `verify-haude` skill。
 
 ### 生產環境網址
 

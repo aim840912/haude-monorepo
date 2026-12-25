@@ -136,6 +136,9 @@ test.describe('Auth Boundary: token cleared from storage', () => {
   })
 
   test('corrupted auth state → protected route → redirects to /login', async ({ page }) => {
+    // localStorage is only readable once the page is on the site's origin
+    await page.goto(`/${LOCALE}`)
+
     // Set corrupted auth data (no user = not authenticated)
     await page.evaluate(() => {
       localStorage.setItem('auth-storage', JSON.stringify({
