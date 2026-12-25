@@ -12,7 +12,7 @@
 # 對應 apps/api/.env：
 #   DATABASE_URL="postgresql://postgres:postgres@localhost:5433/haude_dev?schema=public"
 #
-# 注意 port 是 5433 不是 5432——5432 已被 taskflow-postgres 佔用。
+# 注意 port 是 5433 不是 5432——5432 是 PostgreSQL 預設 port，避免和本機其他資料庫衝突。
 
 services:
   postgres:
@@ -26,7 +26,7 @@ services:
       POSTGRES_DB: haude_dev
     ports:
       # 只綁 127.0.0.1，避免同網段其他機器連入
-      # 主機端用 5433（5432 已被其他專案的 taskflow-postgres 佔用）
+      # 主機端用 5433（避開 PostgreSQL 預設的 5432，以免衝突）
       - '127.0.0.1:5433:5432'
     volumes:
       - haude-dev-pgdata:/var/lib/postgresql/data

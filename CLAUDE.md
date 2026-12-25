@@ -362,7 +362,7 @@ GET    /health/ready    # readiness，DB 斷線回 503
 **為什麼分離**：兩者原本共用同一個 Supabase 專案，本機跑 `prisma db seed` 或測試刪除會直接砍掉線上真實訂單。茶行即將實際使用，此風險不可接受。
 
 **踩雷提醒**：
-- Port 是 **5433 不是 5432**——5432 已被另一專案的 `taskflow-postgres` 佔用
+- Port 是 **5433 不是 5432**——5432 是本機其他 PostgreSQL（含本 repo 的 `docker-compose.yml`）的預設 port，避免衝突
 - 連線字串用 **`127.0.0.1` 不可用 `localhost`**——Windows 會優先解析成 IPv6 `::1`，而容器只綁 IPv4，會出現 `P1001 Can't reach database server`
 - 生產連線字串備份在 `apps/api/.env.prod-backup.local`（已 gitignore）。要對生產庫操作時：
   `DATABASE_URL="$(grep '^DATABASE_URL=' .env.prod-backup.local | sed 's/^DATABASE_URL=//' | tr -d '\"')" npx prisma migrate status`
