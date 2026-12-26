@@ -51,7 +51,7 @@ node .claude/skills/verify-haude/order-flow.mjs http://localhost:5173
 cd apps/web && E2E_BASE_URL=http://localhost:5173 npx playwright test --reporter=list --workers=2
 ```
 
-- 基準（2026-12-26）：47 passed、1 skipped。跳過的是手動除錯用的 `debug-auth`。
+- 基準（2026-12-26）：52 passed、1 skipped。跳過的是手動除錯用的 `debug-auth`。
 - 出現 `Executable doesn't exist` → `npx playwright install chromium webkit`。
 - 失敗時先重跑那一支加 `--repeat-each=3`：每次都失敗是真的壞，偶爾失敗要找出不穩定的原因，不要只重跑到過。
 - e2e 只涵蓋既有流程。新功能要自己開頁面操作一次並截圖，或補一支測試。

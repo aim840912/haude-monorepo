@@ -22,6 +22,22 @@ export const api = axios.create({
 // Queues concurrent 401s so only ONE refresh request is made
 
 let isRefreshing = false
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * Set on background requests that public pages make for remembered users.
+     * If the session turns out to be dead, log out but leave the visitor there.
+     */
+    stayOnExpiredSession?: boolean
+  }
+}
+
+function redirectToLogin() {
+  const { pathname, search } = window.location
+  if (pathname.endsWith('/login')) return
+  window.location.href = `/login?from=${encodeURIComponent(pathname + search)}`
+}
 let failedQueue: Array<{
   resolve: (config: InternalAxiosRequestConfig) => void
   reject: (error: unknown) => void
@@ -112,12 +128,9 @@ api.interceptors.response.use(
       // Only a 401/403 from /auth/refresh (or still 401 after the 409 wait) means the session is dead. 429 (the
       // refresh endpoint is rate-limited per IP), 5xx, network errors and Render
       // cold-start timeouts are transient: fail this request, keep the user in.
-      // Never redirect from here: public pages also make authenticated calls (the
-      // product page asks whether you may review), and a returning customer must
-      // stay on them. Pages that need a login watch isAuthenticated and redirect
-      // themselves, with the return path.
       if (sessionDead) {
         useAuthStore.getState().logout()
+        if (!originalRequest.stayOnExpiredSession) redirectToLogin()
       }
       return Promise.reject(error)
     } finally {
@@ -305,7 +318,7 @@ export const reviewsApi = {
       purchaseStatus: 'delivered' | 'ordered' | 'not_purchased'
       hasReviewed: boolean
       message: string
-    }>(`/products/${productId}/reviews/check-eligibility`),
+    }>(`/products/${productId}/reviews/check-eligibility`, { stayOnExpiredSession: true }),
 }
 
 // Farm Tours API
