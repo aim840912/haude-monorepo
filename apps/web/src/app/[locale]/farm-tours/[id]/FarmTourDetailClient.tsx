@@ -85,7 +85,7 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
 
       {/* 主要內容 */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* 左側：詳細資訊 */}
           <div className="lg:col-span-2 space-y-6">
             <ImageCarousel images={getTourImages(tour)} productName={tour.name} aspect="video" />

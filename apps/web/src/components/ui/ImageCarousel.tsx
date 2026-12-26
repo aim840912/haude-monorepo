@@ -44,10 +44,12 @@ export function ImageCarousel({
   showThumbnails = true,
   className,
 }: ImageCarouselProps) {
-  const [currentIndex, setCurrentIndex] = useState(0)
+  const [selectedIndex, setCurrentIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
 
   const totalImages = images.length
+  // The list can get shorter while open: a cached page swaps in live data
+  const currentIndex = Math.min(selectedIndex, Math.max(totalImages - 1, 0))
   const hasMultipleImages = totalImages > 1
 
   // 切換到下一張

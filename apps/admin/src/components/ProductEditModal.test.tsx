@@ -186,6 +186,25 @@ describe('圖片', () => {
     vi.unstubAllGlobals()
   })
 
+  it('一次傳多張、中途失敗，取消時前面傳好的也會清掉', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValue({ ok: false, statusText: 'x' }))
+    vi.mocked(productImagesApi.getUploadUrl).mockResolvedValue({
+      data: { uploadUrl: 'u', filePath: 'f', publicUrl: 'p' },
+    } as never)
+    vi.mocked(productImagesApi.addImage).mockResolvedValue({ data: { id: 'first' } } as never)
+    open()
+    await screen.findByText('尚未上傳任何圖片')
+
+    const file = (name: string) => new File(['x'], name, { type: 'image/png' })
+    fireEvent.change(document.querySelector('input[type=file]')!, { target: { files: [file('1.png'), file('2.png')] } })
+    await screen.findByText(/上傳失敗/)
+    fireEvent.click(button('取消'))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(deletedIds()).toEqual(['first'])
+    vi.unstubAllGlobals()
+  })
+
   it('圖片刪了但更新失敗，再按一次儲存不會重複刪同一張', async () => {
     vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [image('old')] } as never)
     onUpdate.mockResolvedValueOnce(false)

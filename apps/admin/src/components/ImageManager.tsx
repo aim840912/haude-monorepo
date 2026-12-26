@@ -110,11 +110,12 @@ export function ImageManager({
           setUploadProgress(((i + 1) / fileArray.length) * 100)
         }
 
-        onImagesChange(uploadedImageIds)
       } catch (err) {
         logger.error('上傳錯誤', { error: err })
         setError(err instanceof Error ? err.message : '上傳失敗，請稍後再試')
       } finally {
+        // Also after a failure part way: those already uploaded must show up, and be removed on cancel
+        if (uploadedImageIds.length > 0) onImagesChange(uploadedImageIds)
         setIsUploading(false)
         setUploadProgress(0)
       }

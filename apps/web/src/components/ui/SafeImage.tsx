@@ -25,14 +25,15 @@ export function SafeImage({
   alt,
   ...props
 }: SafeImageProps) {
-  const [errored, setErrored] = useState(false)
+  // Which one failed, not just that one did: the same element may be given a new src
+  const [failedSrc, setFailedSrc] = useState<ImageProps['src'] | null>(null)
 
   return (
     <Image
       {...props}
-      src={errored ? fallbackSrc : src}
+      src={failedSrc === src ? fallbackSrc : src}
       alt={alt}
-      onError={() => setErrored(true)}
+      onError={() => setFailedSrc(src)}
     />
   )
 }

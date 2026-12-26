@@ -122,6 +122,7 @@ describe('Farm Tours API (e2e)', () => {
 
       expect(mockPrisma.farmTour.findUnique).toHaveBeenCalledWith({
         where: { id, isActive: true, isDraft: false },
+        include: { images: { orderBy: { displayPosition: 'asc' } } },
       });
     });
 
