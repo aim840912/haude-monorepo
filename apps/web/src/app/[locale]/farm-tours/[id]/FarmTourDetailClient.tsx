@@ -10,12 +10,12 @@ import {
   MapPin,
   Users,
   ArrowLeft,
-  Loader2,
   CheckCircle,
 } from 'lucide-react'
-import { useFarmTourBooking } from '@/hooks/useFarmTours'
+import { useFarmTour, useFarmTourBooking } from '@/hooks/useFarmTours'
 import { useAuthStore } from '@/stores/authStore'
-import { getTourStatus } from '@/lib/farm-tour-status'
+import { BookingForm, type BookingDetails } from '@/components/features/farm-tour/BookingForm'
+import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
 
 // 農場體驗資料型別（從 Server Component 傳入）
@@ -70,32 +70,33 @@ const typeLabels = {
  *
  * 處理互動功能：預約等
  */
-export function FarmTourDetailClient({ tour, initialStatus }: FarmTourDetailClientProps) {
+export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTourDetailClientProps) {
   const router = useRouter()
+  // The page HTML can be hours old on a quiet page; seats and status must not be
+  const tour = useFarmTour(cachedTour.id).tour ?? cachedTour
   // Hydrate with the cached status, then switch to today's without a mismatch
   const status = useSyncExternalStore(
     subscribeNever,
     () => getTourStatus(tour),
     () => initialStatus
   )
-  const { isAuthenticated } = useAuthStore()
+  const { isAuthenticated, user } = useAuthStore()
   const { createBooking, isSubmitting, error: bookingError } = useFarmTourBooking({ autoFetch: false })
   const [bookingSuccess, setBookingSuccess] = useState(false)
 
-  const handleBook = async () => {
-    if (!tour.id) return
+  const availableSpots = tour.maxParticipants - tour.currentParticipants
+  const closedLabel = bookingSuccess
+    ? '已預約'
+    : status === 'completed'
+      ? '已結束'
+      : status !== 'upcoming'
+        ? '無法預約'
+        : availableSpots <= 0
+          ? '已額滿'
+          : null
 
-    if (!isAuthenticated) {
-      router.push(`/login?from=/farm-tours/${tour.id}`)
-      return
-    }
-
-    const result = await createBooking({
-      tourId: tour.id,
-      participants: 1,
-      contactName: '訪客',
-      contactPhone: '0912345678',
-    })
+  const handleBook = async (details: BookingDetails) => {
+    const result = await createBooking({ tourId: tour.id, ...details })
     if (result) {
       setBookingSuccess(true)
     }
@@ -161,7 +162,7 @@ export function FarmTourDetailClient({ tour, initialStatus }: FarmTourDetailClie
                   <Calendar className="w-5 h-5 text-green-600" />
                   <div>
                     <p className="text-sm text-gray-500">日期</p>
-                    <p className="font-medium">{tour.date}</p>
+                    <p className="font-medium">{formatTourDate(tour.date)}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 text-gray-600">
@@ -214,35 +215,33 @@ export function FarmTourDetailClient({ tour, initialStatus }: FarmTourDetailClie
                 </div>
               )}
 
-              <button
-                onClick={handleBook}
-                disabled={isSubmitting || status !== 'upcoming' || bookingSuccess}
-                className={cn(
-                  'w-full py-3 rounded-lg font-medium transition-colors',
-                  status === 'upcoming' && !bookingSuccess
-                    ? 'bg-green-700 text-white hover:bg-green-800'
-                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                )}
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    預約中...
-                  </span>
-                ) : bookingSuccess ? (
-                  '已預約'
-                ) : status !== 'upcoming' ? (
-                  status === 'completed' ? '已結束' : '無法預約'
-                ) : !isAuthenticated ? (
-                  '登入後預約'
-                ) : (
-                  '立即預約'
-                )}
-              </button>
+              {closedLabel ? (
+                <button
+                  disabled
+                  className="w-full py-3 rounded-lg font-medium bg-gray-300 text-gray-500 cursor-not-allowed"
+                >
+                  {closedLabel}
+                </button>
+              ) : !isAuthenticated ? (
+                <button
+                  onClick={() => router.push(`/login?from=/farm-tours/${tour.id}`)}
+                  className="w-full py-3 rounded-lg font-medium transition-colors bg-green-700 text-white hover:bg-green-800"
+                >
+                  登入後預約
+                </button>
+              ) : (
+                <BookingForm
+                  defaultName={user?.name ?? ''}
+                  price={tour.price}
+                  availableSpots={availableSpots}
+                  isSubmitting={isSubmitting}
+                  onSubmit={handleBook}
+                />
+              )}
 
-              {status === 'upcoming' && (
+              {status === 'upcoming' && !bookingSuccess && (
                 <p className="mt-3 text-center text-sm text-gray-500">
-                  剩餘 {tour.maxParticipants - tour.currentParticipants} 個名額
+                  剩餘 {availableSpots} 個名額
                 </p>
               )}
             </div>

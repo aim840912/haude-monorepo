@@ -56,31 +56,24 @@ test.describe('認證流程', () => {
     await expect(page).toHaveURL(/\/login/)
   })
 
-  test('成功登入應重導向到首頁', async ({ page }) => {
-    // 注意：這個測試需要後端 API 運行
-    // 如果後端不可用，測試會失敗
+  test('成功登入應離開登入頁並記住登入狀態', async ({ page }) => {
+    // The API is mocked so this runs without a seeded account; the real login
+    // against production is `pnpm test:smoke`.
+    const user = { id: '1', email: 'test@example.com', name: '測試會員', createdAt: '2026-01-01T00:00:00.000Z' }
+    await page.route('**/api/v1/auth/login', (route) => route.fulfill({ json: { user } }))
+    await page.route('**/api/v1/auth/me', (route) => route.fulfill({ json: { user } }))
+    await page.route('**/api/v1/cart**', (route) => route.fulfill({ json: { items: [] } }))
 
-    await page.goto('/zh-TW/login')
-
-    // 使用明確假帳號（此測試有容錯邏輯，credentials 不需真實可用）
-    await page.getByLabel('電子郵件').fill('test@example.com')
+    await page.goto('/zh-TW/login?from=/farm-tours')
+    await page.getByLabel('電子郵件').fill(user.email)
     await page.getByLabel('密碼').fill('TestPassword123!')
-
-    // 點擊登入按鈕
     await page.getByRole('button', { name: /登入/i }).click()
 
-    // 等待重導向或錯誤
-    await page.waitForTimeout(3000)
-
-    // 如果 API 可用，應該被重導向；如果不可用，會有錯誤訊息
-    // 這裡我們只驗證頁面有回應
-    const isOnLoginPage = page.url().includes('/login')
-    const hasError = await page.locator('.bg-red-50').isVisible().catch(() => false)
-
-    // 記錄狀態以供除錯
-    if (isOnLoginPage && hasError) {
-      console.log('登入失敗 - API 可能不可用')
-    }
+    await expect(page).toHaveURL((url) => url.pathname.endsWith('/farm-tours'))
+    const savedEmail = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('auth-storage') ?? '{}').state?.user?.email
+    )
+    expect(savedEmail).toBe(user.email)
   })
 
   test('應該能導航到註冊頁面', async ({ page }) => {

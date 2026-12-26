@@ -2,6 +2,7 @@
  * 農場體驗 Hooks
  */
 
+import axios from 'axios'
 import { useState, useEffect, useCallback } from 'react'
 import { farmToursApi } from '@/services/api'
 import type { FarmTour, FarmTourBooking, CreateFarmTourBookingDto } from '@/types/farm-tour'
@@ -135,7 +136,9 @@ export function useFarmTourBooking(options: UseFarmTourBookingOptions = {}): Use
       setBookings(prev => [...prev, booking])
       return booking
     } catch (err) {
-      setError(err instanceof Error ? err.message : '預約失敗')
+      // The API says why (full, ended, ...); axios' own message is only the status code
+      const reason = axios.isAxiosError(err) ? err.response?.data?.message : undefined
+      setError(typeof reason === 'string' ? reason : '預約失敗，請稍後再試')
       return null
     } finally {
       setIsSubmitting(false)

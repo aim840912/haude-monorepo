@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getTourStatus } from '@/lib/farm-tour-status'
+import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { FarmTour } from '@/types/farm-tour'
 
@@ -89,7 +89,7 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
         <div className="space-y-2 text-sm text-gray-500">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 flex-shrink-0" />
-            <span>{tour.date}</span>
+            <span>{formatTourDate(tour.date)}</span>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 flex-shrink-0" />

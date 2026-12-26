@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getTourStatus } from './farm-tour-status'
+import { formatTourDate, getTourStatus } from './farm-tour-status'
+
+describe('formatTourDate', () => {
+  it('API 的 UTC 午夜時間顯示成同一天的中文日期', () => {
+    expect(formatTourDate('2026-07-26T00:00:00.000Z')).toBe('2026年7月26日（日）')
+  })
+})
 
 describe('getTourStatus', () => {
   // 2026-03-10 00:30 in Taiwan, still 2026-03-09 in UTC

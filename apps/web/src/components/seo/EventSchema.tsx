@@ -10,6 +10,7 @@
  */
 
 import { safeJsonLd } from '@/lib/json-ld'
+import { getTourDay } from '@/lib/farm-tour-status'
 
 interface EventSchemaProps {
   event: {
@@ -32,11 +33,12 @@ export function EventSchema({ event, validFrom }: EventSchemaProps) {
   const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://haude-tea.com'
 
   // 組合日期時間
-  const startDateTime = `${event.date}T${event.startTime}:00+08:00`
-  const endDateTime = `${event.date}T${event.endTime}:00+08:00`
+  const day = getTourDay(event.date)
+  const startDateTime = `${day}T${event.startTime}:00+08:00`
+  const endDateTime = `${day}T${event.endTime}:00+08:00`
 
   // 使用傳入的 validFrom 或活動日期作為票券有效起始日
-  const offerValidFrom = validFrom || `${event.date}T00:00:00+08:00`
+  const offerValidFrom = validFrom || `${day}T00:00:00+08:00`
 
   const schema = {
     '@context': 'https://schema.org',

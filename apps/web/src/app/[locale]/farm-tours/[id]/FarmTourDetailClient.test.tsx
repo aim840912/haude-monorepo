@@ -1,0 +1,50 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { FarmTourDetailClient, type FarmTourData } from './FarmTourDetailClient'
+import { farmToursApi } from '@/services/api'
+import { useAuthStore } from '@/stores/authStore'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/services/api', () => ({ farmToursApi: { getById: vi.fn() } }))
+
+const cachedFullTour: FarmTourData = {
+  id: 'tour-1',
+  name: '採茶體驗',
+  description: '測試',
+  date: '2099-01-01T00:00:00.000Z',
+  startTime: '09:00',
+  endTime: '12:00',
+  price: 500,
+  maxParticipants: 20,
+  currentParticipants: 20,
+  location: '梅山茶園',
+  status: 'upcoming',
+  type: 'harvest',
+}
+
+describe('FarmTourDetailClient', () => {
+  beforeEach(() => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: { id: '1', email: 'a@example.com', name: '王小明', createdAt: '2026-01-01' },
+    })
+  })
+
+  it('快取頁面說已額滿、但有人取消後，仍可預約', async () => {
+    vi.mocked(farmToursApi.getById).mockResolvedValue({
+      data: { ...cachedFullTour, currentParticipants: 16 },
+    } as never)
+
+    render(<FarmTourDetailClient tour={cachedFullTour} initialStatus="upcoming" />)
+
+    expect(await screen.findByLabelText('人數')).toHaveAttribute('max', '4')
+  })
+
+  it('拿不到最新資料時沿用快取內容', async () => {
+    vi.mocked(farmToursApi.getById).mockRejectedValue(new Error('offline'))
+
+    render(<FarmTourDetailClient tour={cachedFullTour} initialStatus="upcoming" />)
+
+    expect(await screen.findByRole('button', { name: '已額滿' })).toBeDisabled()
+  })
+})
