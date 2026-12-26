@@ -6,7 +6,7 @@
   "private": true,
   "license": "CC-BY-NC-4.0",
   "scripts": {
-    "postinstall": "[ -z \"$DATABASE_URL\" ] || prisma generate",
+    "postinstall": "node -e \"process.env.DATABASE_URL && require('child_process').execSync('prisma generate', { stdio: 'inherit' })\"",
     "dev": "nest start --watch",
     "build": "prisma generate && nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
