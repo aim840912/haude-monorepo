@@ -68,6 +68,12 @@ jobs:
       - name: Run lint
         run: pnpm lint
 
+      # Fails when a source file is no longer imported anywhere (config: knip.json)
+      - name: Check for unused files
+        run: pnpm unused
+        env:
+          DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
+
       - name: Security Audit
         run: pnpm audit --audit-level=high
         continue-on-error: true

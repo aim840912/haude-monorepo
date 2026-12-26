@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "load-tests/*.js", ".claude/skills/**/*.mjs"]
+    },
+    "apps/web": {
+      "entry": ["e2e/**/*.ts"],
+      "project": ["**/*.{ts,tsx,mjs,css}"]
+    },
+    "apps/admin": {
+      "project": ["src/**/*.{ts,tsx,css}"]
+    },
+    "apps/api": {
+      "entry": ["prisma/seed*.ts", "scripts/*.ts", "test/**/*.e2e-spec.ts"],
+      "project": ["{src,prisma,scripts,test}/**/*.ts"]
+    },
+    "packages/types": {}
+  }
+}
