@@ -57,6 +57,7 @@ export function CardLink({ href, children }: CardLinkProps) {
       onMouseLeave={cancel}
       onFocus={prepare}
       onBlur={cancel}
+      onClick={cancel} // the click fetches the page itself; a second request would cost quota
       className="after:absolute after:inset-0 after:z-10 after:content-[''] after:rounded-[inherit] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-green-600"
     >
       {children}

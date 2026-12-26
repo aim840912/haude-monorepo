@@ -221,6 +221,16 @@ describe('ProductCard', () => {
         expect(prefetch).toHaveBeenCalledWith('/products/prod-9')
       })
 
+      it('還沒準備就點下去時不再多發一次請求', () => {
+        const link = screen.getByRole('link', { name: '冬茶' })
+        link.addEventListener('click', (event) => event.preventDefault())
+        fireEvent.mouseEnter(link)
+        fireEvent.click(link)
+        vi.advanceTimersByTime(500)
+
+        expect(prefetch).not.toHaveBeenCalled()
+      })
+
       it('只是滑過去不準備', () => {
         const link = screen.getByRole('link', { name: '冬茶' })
         fireEvent.mouseEnter(link)
