@@ -23,6 +23,18 @@ export const FARM_TOUR_TYPE_LABELS: Record<FarmTourType, string> = {
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled'
 
+export interface FarmTourImage {
+  id: string
+  farmTourId: string
+  storageUrl: string
+  filePath: string
+  altText: string | null
+  displayPosition: number
+  size: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface FarmTour {
   id: string
   name: string
@@ -44,6 +56,8 @@ export interface FarmTour {
   isDraft: boolean
   createdAt: string
   updatedAt: string
+  /** Uploaded photos in display order; only the public endpoints include them */
+  images?: FarmTourImage[]
 }
 
 export interface FarmTourBooking {

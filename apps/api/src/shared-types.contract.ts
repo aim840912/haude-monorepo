@@ -6,6 +6,7 @@
 import type {
   FarmTour as FarmTourRow,
   FarmTourBooking as FarmTourBookingRow,
+  FarmTourImage as FarmTourImageRow,
   Location as LocationRow,
   LocationImage as LocationImageRow,
   Prisma,
@@ -52,7 +53,8 @@ type MatchesRow<Row, Type> =
     : false;
 
 export type Contracts = [
-  Assert<MatchesRow<FarmTourRow, Shared.FarmTour>>,
+  Assert<MatchesRow<FarmTourRow, Omit<Shared.FarmTour, 'images'>>>,
+  Assert<MatchesRow<FarmTourImageRow, Shared.FarmTourImage>>,
   Assert<MatchesRow<FarmTourBookingRow, Shared.FarmTourBooking>>,
   Assert<MatchesRow<LocationRow, Omit<Shared.Location, 'images'>>>,
   Assert<MatchesRow<LocationImageRow, Shared.LocationImage>>,

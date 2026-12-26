@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -17,6 +16,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { BookingForm, type BookingDetails } from '@/components/features/farm-tour/BookingForm'
 import { getEventStatus } from '@haude/client/event-status'
 import { EVENT_STATUS_DISPLAY } from '@haude/client/status-display'
+import { ImageCarousel } from '@/components/ui/ImageCarousel'
+import { getTourImages } from '@/lib/farm-tour-images'
 import { formatTourDate } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
 import { FARM_TOUR_TYPE_LABELS, type FarmTour } from '@haude/types'
@@ -87,18 +88,7 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
         <div className="grid lg:grid-cols-3 gap-8">
           {/* 左側：詳細資訊 */}
           <div className="lg:col-span-2 space-y-6">
-            {/* 圖片 */}
-            {tour.imageUrl && (
-              <div className="aspect-video bg-gray-200 rounded-xl overflow-hidden relative">
-                <Image
-                  src={tour.imageUrl}
-                  alt={tour.name}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 66vw"
-                  className="object-cover"
-                />
-              </div>
-            )}
+            <ImageCarousel images={getTourImages(tour)} productName={tour.name} aspect="video" />
 
             {/* 標題和狀態 */}
             <div>

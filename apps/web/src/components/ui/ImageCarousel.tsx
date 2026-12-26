@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils'
 interface ImageCarouselProps {
   /** 圖片 URL 陣列 */
   images: string[]
-  /** 產品名稱（用於 alt 屬性） */
+  /** 主圖比例，預設正方形 */
+  aspect?: 'square' | 'video'
+  /** 名稱（用於 alt 屬性） */
   productName: string
   /** 自動輪播間隔（毫秒），設為 0 則停用自動輪播，預設 4000 */
   autoPlayInterval?: number
@@ -34,6 +36,7 @@ interface ImageCarouselProps {
  */
 export function ImageCarousel({
   images,
+  aspect = 'square',
   productName,
   autoPlayInterval = 4000,
   showIndicators = true,
@@ -100,12 +103,21 @@ export function ImageCarousel({
       onMouseLeave={() => setIsPaused(false)}
     >
       {/* 主圖容器 */}
-      <div className="aspect-square bg-white rounded-xl overflow-hidden shadow-lg relative">
+      <div
+        className={cn(
+          'bg-white rounded-xl overflow-hidden shadow-lg relative',
+          aspect === 'video' ? 'aspect-video' : 'aspect-square'
+        )}
+      >
         <SafeImage
           src={images[currentIndex]}
           alt={`${productName}${hasMultipleImages ? ` - ${currentIndex + 1}` : ''}`}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 500px"
+          sizes={
+            aspect === 'video'
+              ? '(max-width: 1024px) 100vw, 66vw'
+              : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 500px'
+          }
           className="object-cover transition-opacity duration-300"
           priority={currentIndex === 0}
         />

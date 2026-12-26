@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { CardLink } from '@/components/ui/navigation/CardLink'
 import { getEventStatus } from '@haude/client/event-status'
 import { EVENT_STATUS_DISPLAY } from '@haude/client/status-display'
+import { getTourImages } from '@/lib/farm-tour-images'
 import { formatTourDate } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import { FARM_TOUR_TYPE_LABELS, type FarmTour } from '@haude/types'
@@ -34,7 +35,7 @@ export function FarmTourCard({ tour, className }: FarmTourCardProps) {
       {/* 圖片區域 */}
       <div className="relative aspect-video bg-gray-100 overflow-hidden">
         <Image
-          src={tour.imageUrl || PLACEHOLDER_IMAGES.farmTour(tour.id)}
+          src={getTourImages(tour)[0] ?? PLACEHOLDER_IMAGES.farmTour(tour.id)}
           alt={tour.name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"

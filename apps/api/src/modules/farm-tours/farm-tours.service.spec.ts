@@ -98,6 +98,7 @@ describe('FarmToursService', () => {
       expect(result).toEqual(mockTours);
       expect(mockPrismaService.farmTour.findMany).toHaveBeenCalledWith({
         where: { isActive: true, isDraft: false },
+        include: { images: { orderBy: { displayPosition: 'asc' } } },
         orderBy: { date: 'asc' },
       });
     });
@@ -118,7 +119,21 @@ describe('FarmToursService', () => {
           status: FarmTourStatus.upcoming,
           date: { gte: expect.any(Date) },
         },
+        include: { images: { orderBy: { displayPosition: 'asc' } } },
         orderBy: { date: 'asc' },
+      });
+    });
+  });
+
+  describe('findOnePublic', () => {
+    it('帶出圖片（第一張是封面），但不帶預約人資料', async () => {
+      mockPrismaService.farmTour.findUnique.mockResolvedValue({ id: 'tour-1' });
+
+      await service.findOnePublic('tour-1');
+
+      expect(mockPrismaService.farmTour.findUnique).toHaveBeenCalledWith({
+        where: { id: 'tour-1', isActive: true, isDraft: false },
+        include: { images: { orderBy: { displayPosition: 'asc' } } },
       });
     });
   });

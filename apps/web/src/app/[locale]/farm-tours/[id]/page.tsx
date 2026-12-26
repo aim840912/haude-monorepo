@@ -5,6 +5,7 @@ import { FarmTourDetailClient } from './FarmTourDetailClient'
 import { EventSchema, BreadcrumbSchema } from '@/components/seo'
 import { API_URL } from '@/lib/api-url'
 import { fetchDetail } from '@/lib/fetch-detail'
+import { getTourImages } from '@/lib/farm-tour-images'
 import { getEventStatus } from '@haude/client/event-status'
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://haude-tea.com'
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: FarmTourDetailPageProps): Pro
   const description =
     tour.description.length > 155 ? `${tour.description.slice(0, 155)}...` : tour.description
 
-  const imageUrl = tour.imageUrl || `${SITE_URL}/opengraph-image`
+  const imageUrl = getTourImages(tour)[0] ?? `${SITE_URL}/opengraph-image`
 
   return {
     title: `${tour.name} | 茶園體驗 | 豪德製茶所`,
@@ -97,7 +98,7 @@ export default async function FarmTourDetailPage({ params }: FarmTourDetailPageP
   return (
     <>
       {/* JSON-LD 結構化資料 */}
-      <EventSchema event={tour} />
+      <EventSchema event={{ ...tour, imageUrl: getTourImages(tour)[0] }} />
       <BreadcrumbSchema items={breadcrumbs} />
 
       {/* 頁面內容 */}

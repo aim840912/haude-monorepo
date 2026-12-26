@@ -22,6 +22,11 @@ import { taiwanToday } from '@/common/utils/taiwan-date';
 // Storage bucket 名稱
 const FARM_TOUR_IMAGES_BUCKET = 'farm-tour-images';
 
+/** The first image is the cover */
+const WITH_IMAGES = {
+  images: { orderBy: { displayPosition: 'asc' } },
+} as const;
+
 @Injectable()
 export class FarmToursService {
   private readonly logger = new Logger(FarmToursService.name);
@@ -43,6 +48,7 @@ export class FarmToursService {
     // createDraft relies on the isActive default (true), so filter drafts too.
     return this.prisma.farmTour.findMany({
       where: { isActive: true, isDraft: false },
+      include: WITH_IMAGES,
       orderBy: { date: 'asc' },
     });
   }
@@ -58,6 +64,7 @@ export class FarmToursService {
         status: FarmTourStatus.upcoming,
         date: { gte: taiwanToday() },
       },
+      include: WITH_IMAGES,
       orderBy: { date: 'asc' },
     });
   }
@@ -85,6 +92,7 @@ export class FarmToursService {
     // Never include bookings here: they carry customers' names, phones and notes.
     const tour = await this.prisma.farmTour.findUnique({
       where: { id, isActive: true, isDraft: false },
+      include: WITH_IMAGES,
     });
 
     if (!tour) {
