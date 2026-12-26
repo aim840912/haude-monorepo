@@ -20,7 +20,6 @@ import {
   Store,
   ExternalLink,
   History,
-  MessageSquare,
   PackageSearch,
   type LucideIcon,
 } from 'lucide-react'
@@ -74,7 +73,6 @@ const navGroups: NavGroup[] = [
   {
     label: '內容與行銷',
     items: [
-      { path: '/reviews', label: '評論管理', icon: MessageSquare },
       { path: '/social-posts', label: '社群貼文', icon: Share2 },
       { path: '/site-images', label: '網站圖片', icon: ImageIcon },
     ],

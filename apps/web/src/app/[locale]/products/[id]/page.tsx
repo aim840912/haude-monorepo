@@ -18,30 +18,6 @@ function getProduct(id: string): Promise<ProductData | null> {
 }
 
 /**
- * 獲取產品評論統計（用於 Schema）
- */
-async function getReviewStats(
-  productId: string
-): Promise<{ averageRating: number; totalReviews: number } | null> {
-  try {
-    // 後端這支端點標了 @NoCache()，因為它「回應依請求者角色而異」。這裡快取 5 分鐘
-    // 仍然安全：server 端 fetch 不會夾帶瀏覽器 cookie，拿到的永遠是匿名視角的統計，
-    // 不含任何個人化內容。若日後這裡改成轉發使用者憑證，必須同時改成 no-store。
-    const res = await fetch(`${API_URL}/products/${productId}/reviews/stats`, {
-      next: { revalidate: 300 },
-    })
-
-    if (!res.ok) {
-      return null
-    }
-
-    return res.json()
-  } catch {
-    return null
-  }
-}
-
-/**
  * 動態生成 Metadata（SEO）
  *
  * 為每個產品頁面生成獨立的 title, description, og:image 等
@@ -115,7 +91,7 @@ export async function generateStaticParams() {
  */
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
   const { id } = await params
-  const [product, reviewStats] = await Promise.all([getProduct(id), getReviewStats(id)])
+  const product = await getProduct(id)
 
   if (!product) {
     notFound()
@@ -131,7 +107,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   return (
     <>
       {/* JSON-LD 結構化資料 */}
-      <ProductSchema product={product} reviewStats={reviewStats ?? undefined} />
+      <ProductSchema product={product} />
       <BreadcrumbSchema items={breadcrumbs} />
 
       {/* 頁面內容 */}

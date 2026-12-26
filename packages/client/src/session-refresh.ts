@@ -15,7 +15,7 @@ function isSessionDead(refreshError: unknown): boolean {
 interface SessionRefreshOptions {
   refreshUrl: string
   /** The session cannot be recovered: log out locally and decide where to send the user */
-  onSessionDead: (request: InternalAxiosRequestConfig) => void
+  onSessionDead: () => void
 }
 
 /**
@@ -106,7 +106,7 @@ export function installSessionRefresh(
         // refresh endpoint is rate-limited per IP), 5xx, network errors and Render
         // cold-start timeouts are transient: fail this request, keep the user in.
         if (sessionDead) {
-          onSessionDead(originalRequest)
+          onSessionDead()
         }
         return Promise.reject(error)
       } finally {

@@ -4,7 +4,7 @@
  * 測試功能：
  * - JSON-LD 正確渲染為 <script type="application/ld+json">
  * - 管理員可編輯欄位（產品名稱/描述）不會逸出 script 標籤
- * - 庫存與評分的條件分支
+ * - 庫存的條件分支
  *
  * 與 src/lib/json-ld.test.ts 的分工：
  * 那支測「跳脫函式本身正確」，這支測「元件確實有用它」。
@@ -62,29 +62,6 @@ describe('ProductSchema', () => {
 
       expect(inStock.offers.availability).toBe('https://schema.org/InStock')
       expect(outOfStock.offers.availability).toBe('https://schema.org/OutOfStock')
-    })
-
-    it('有評論時應加入 aggregateRating，無評論時不應加入', () => {
-      const withReviews = JSON.parse(
-        renderSchema(
-          <ProductSchema
-            product={createMockProduct()}
-            reviewStats={{ averageRating: 4.25, totalReviews: 8 }}
-          />
-        )
-      )
-      const noReviews = JSON.parse(
-        renderSchema(
-          <ProductSchema
-            product={createMockProduct()}
-            reviewStats={{ averageRating: 0, totalReviews: 0 }}
-          />
-        )
-      )
-
-      expect(withReviews.aggregateRating.reviewCount).toBe(8)
-      expect(withReviews.aggregateRating.ratingValue).toBe('4.3')
-      expect(noReviews.aggregateRating).toBeUndefined()
     })
   })
 

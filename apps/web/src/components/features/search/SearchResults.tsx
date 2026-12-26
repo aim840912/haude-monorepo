@@ -24,14 +24,12 @@ export function SearchResults({ query, className }: SearchResultsProps) {
   const renderResultItem = (result: SearchResult) => {
     const typeLabels: Record<SearchResult['type'], string> = {
       product: '產品',
-      review: '評論',
       farmTour: '農場體驗',
       location: '地點',
     }
 
     const typeColors: Record<SearchResult['type'], string> = {
       product: 'bg-blue-100 text-blue-800',
-      review: 'bg-purple-100 text-purple-800',
       farmTour: 'bg-green-100 text-green-800',
       location: 'bg-orange-100 text-orange-800',
     }

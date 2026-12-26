@@ -41,7 +41,6 @@ export function ProductEditModal({
     stock: (product.stock || '') as number | '',
     isActive: product.isActive ?? true,
     priceUnit: product.priceUnit || '',
-    isReviewsVisible: product.isReviewsVisible ?? true,
   })
 
   const handleSubmit = () => {
@@ -60,7 +59,6 @@ export function ProductEditModal({
       ...(stock !== product.stock && { stock }),
       isActive: values.isActive,
       priceUnit: values.priceUnit,
-      isReviewsVisible: values.isReviewsVisible,
     })
   }
 
@@ -83,7 +81,6 @@ export function ProductEditModal({
       </div>
       <TextAreaField label="產品描述" {...bind('description')} />
       <RadioField label="上架狀態" on="上架" off="下架" {...bind('isActive')} />
-      <RadioField label="顧客評價" on="公開顯示" off="僅 Admin 可見" {...bind('isReviewsVisible')} />
       <EntityImages label="產品圖片" disabled={isLoading || editor.isCancelling} {...editor.images} />
     </EditModal>
   )

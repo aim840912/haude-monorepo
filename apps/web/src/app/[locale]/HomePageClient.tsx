@@ -43,11 +43,6 @@ const BrandStorySection = dynamic(() =>
     default: m.BrandStorySection,
   }))
 )
-const TestimonialsSection = dynamic(() =>
-  import('@/components/features/home/TestimonialsSection').then((m) => ({
-    default: m.TestimonialsSection,
-  }))
-)
 const NewsSection = dynamic(() =>
   import('@/components/features/home/NewsSection').then((m) => ({
     default: m.NewsSection,
@@ -234,9 +229,6 @@ export function HomePageClient() {
 
       {/* 品牌故事區域 */}
       <BrandStorySection imageUrl={brandStoryImage} />
-
-      {/* 客戶評價區域 */}
-      <TestimonialsSection />
 
       {/* 最新消息區域 */}
       <NewsSection

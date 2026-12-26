@@ -21,25 +21,28 @@ async function returnWithExpiredSession(page: Page) {
   const unauthorized = { status: 401, json: { statusCode: 401, message: 'Unauthorized' } }
   await page.route('**/api/v1/auth/refresh', (route) => route.fulfill(unauthorized))
   // Other calls go to the real API, which answers 401 because there is no cookie
-  await page.route('**/reviews/check-eligibility', (route) => route.fulfill(unauthorized))
 }
 
 const isLoggedIn = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('auth-storage') ?? '{}').state?.isAuthenticated)
 
 test.describe('登入過期', () => {
-  test('公開的商品頁登出後留在原頁', async ({ page }) => {
+  test('公開的商品頁照常能看，加入購物車時才導去登入', async ({ page }) => {
     const products = await (await page.request.get('/api/v1/products')).json()
-    const path = `/products/${products[0].id}`
+    const product = products.find((p: { stock: number }) => p.stock > 0)
+    const path = `/products/${product.id}`
     await returnWithExpiredSession(page)
 
     await page.goto(path)
-
-    await expect.poll(() => isLoggedIn(page)).toBe(false)
-    // The old redirect fired right after the logout; give it time to show up
-    await page.waitForTimeout(1500)
+    await expect(page.getByRole('heading', { level: 1, name: product.name })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe(path)
-    await expect(page.getByRole('heading', { level: 1, name: products[0].name })).toBeVisible()
+
+    await page.getByRole('button', { name: '加入購物車' }).click()
+
+    await expect(page).toHaveURL(
+      (url) => url.pathname === '/login' && url.searchParams.get('from') === path
+    )
+    expect(await isLoggedIn(page)).toBe(false)
   })
 
   test('購物車開著時登入過期，改數量會導去登入，不是只顯示空購物車', async ({ page }) => {

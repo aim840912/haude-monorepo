@@ -2,7 +2,7 @@ export interface SearchResult {
   id: string
   title: string
   description: string
-  type: 'product' | 'review' | 'farmTour' | 'location'
+  type: 'product' | 'farmTour' | 'location'
   url: string
   category?: string
   image?: string

@@ -26,16 +26,6 @@ export const api = axios.create({
 // JWT is in httpOnly cookies (sent automatically). CSRF is enforced by the API's
 // Origin check, so no token header is needed.
 
-declare module 'axios' {
-  interface AxiosRequestConfig {
-    /**
-     * Set on background requests that public pages make for remembered users.
-     * If the session turns out to be dead, log out but leave the visitor there.
-     */
-    stayOnExpiredSession?: boolean
-  }
-}
-
 function redirectToLogin() {
   const { pathname, search } = window.location
   if (pathname.endsWith('/login')) return
@@ -44,9 +34,9 @@ function redirectToLogin() {
 
 installSessionRefresh(api, {
   refreshUrl: `${BROWSER_API_URL}/auth/refresh`,
-  onSessionDead: (request) => {
+  onSessionDead: () => {
     useAuthStore.getState().logout()
-    if (!request.stayOnExpiredSession) redirectToLogin()
+    redirectToLogin()
   },
 })
 
@@ -116,74 +106,6 @@ export const discountsApi = {
     }>(`/discounts/${encodeURIComponent(code)}/validate`, {
       params: { subtotal },
     }),
-}
-
-// Reviews API
-export const reviewsApi = {
-  /**
-   * 取得產品評論
-   */
-  getProductReviews: (productId: string, limit = 10, offset = 0) =>
-    api.get<{
-      reviews: Array<{
-        id: string
-        productId: string
-        isOwn: boolean
-        userName: string
-        rating: number
-        title: string
-        content: string
-        isVerified: boolean
-        createdAt: string
-      }>
-      total: number
-      hasMore: boolean
-    }>(`/products/${productId}/reviews`, { params: { limit, offset } }),
-
-  /**
-   * 取得產品評分統計
-   */
-  getReviewStats: (productId: string) =>
-    api.get<{
-      averageRating: number
-      totalReviews: number
-      ratingDistribution: {
-        1: number
-        2: number
-        3: number
-        4: number
-        5: number
-      }
-    }>(`/products/${productId}/reviews/stats`),
-
-  /**
-   * 新增評論
-   */
-  create: (productId: string, data: { rating: number; title: string; content: string }) =>
-    api.post(`/products/${productId}/reviews`, data),
-
-  /**
-   * 更新評論
-   */
-  update: (id: string, data: { rating?: number; title?: string; content?: string }) =>
-    api.put(`/reviews/${id}`, data),
-
-  /**
-   * 刪除評論
-   */
-  delete: (id: string) => api.delete(`/reviews/${id}`),
-
-  /**
-   * 檢查評論資格
-   * 需要登入，返回是否可以評論及原因
-   */
-  checkEligibility: (productId: string) =>
-    api.get<{
-      canReview: boolean
-      purchaseStatus: 'delivered' | 'ordered' | 'not_purchased'
-      hasReviewed: boolean
-      message: string
-    }>(`/products/${productId}/reviews/check-eligibility`, { stayOnExpiredSession: true }),
 }
 
 // Farm Tours API
