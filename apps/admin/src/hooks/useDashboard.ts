@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useMemo, useState } from 'react'
 import {
   productsApi,
   ordersApi,
@@ -8,7 +8,7 @@ import {
   type OrderStatusData,
   type TopProductData,
 } from '../services/api'
-import logger from '../lib/logger'
+import { useApiQuery } from '../lib/use-api'
 
 export interface DashboardStats {
   totalProducts: number
@@ -33,171 +33,81 @@ export interface RecentUser {
   createdAt: string
 }
 
-// 圖表資料類型
 export type { RevenueTrendData, OrderStatusData, TopProductData }
 
-interface UseDashboardReturn {
-  stats: DashboardStats
-  recentOrders: RecentOrder[]
-  recentUsers: RecentUser[]
-  // 圖表資料
-  revenueTrend: RevenueTrendData[]
-  orderStatus: OrderStatusData[]
-  topProducts: TopProductData[]
-  revenuePeriod: 'day' | 'week' | 'month'
-  setRevenuePeriod: (period: 'day' | 'week' | 'month') => void
-  // 載入狀態
-  isLoading: boolean
-  isChartLoading: boolean
-  error: string | null
-  refetch: () => Promise<void>
+const RECENT_COUNT = 5
+
+function newestFirst<T extends { createdAt: string }>(rows: T[]): T[] {
+  return [...rows]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, RECENT_COUNT)
 }
 
-export function useDashboard(): UseDashboardReturn {
-  const [stats, setStats] = useState<DashboardStats>({
-    totalProducts: 0,
-    totalOrders: 0,
-    totalUsers: 0,
-    totalRevenue: 0,
-  })
-  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([])
-  const [recentUsers, setRecentUsers] = useState<RecentUser[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  // 圖表資料狀態
-  const [revenueTrend, setRevenueTrend] = useState<RevenueTrendData[]>([])
-  const [orderStatus, setOrderStatus] = useState<OrderStatusData[]>([])
-  const [topProducts, setTopProducts] = useState<TopProductData[]>([])
+/** A card or chart whose request failed shows zero / empty instead of blocking the page */
+export function useDashboard() {
   const [revenuePeriod, setRevenuePeriod] = useState<'day' | 'week' | 'month'>('day')
-  const [isChartLoading, setIsChartLoading] = useState(true)
 
-  const fetchDashboardData = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
+  const products = useApiQuery({
+    queryKey: ['products', 'public'],
+    load: productsApi.getAll,
+    errorText: '載入產品失敗',
+  })
+  const orders = useApiQuery({
+    queryKey: ['orders', 'dashboard'],
+    load: () => ordersApi.getAll(),
+    errorText: '載入訂單失敗',
+  })
+  const users = useApiQuery({ queryKey: ['users'], load: usersApi.getAll, errorText: '載入會員失敗' })
+  const revenue = useApiQuery({
+    queryKey: ['dashboard', 'revenue', revenuePeriod],
+    load: () => dashboardApi.getRevenueTrend(revenuePeriod),
+    errorText: '載入營收趨勢失敗',
+    keepPrevious: true,
+  })
+  const status = useApiQuery({
+    queryKey: ['dashboard', 'order-status'],
+    load: dashboardApi.getOrderStatus,
+    errorText: '載入訂單狀態失敗',
+  })
+  const top = useApiQuery({
+    queryKey: ['dashboard', 'top-products'],
+    load: () => dashboardApi.getTopProducts(10),
+    errorText: '載入熱門產品失敗',
+  })
 
-    try {
-      // 並行請求所有資料
-      const [productsRes, ordersRes, usersRes] = await Promise.all([
-        productsApi.getAll().catch(() => ({ data: [] })),
-        ordersApi.getAll().catch(() => ({ data: { orders: [], total: 0 } })),
-        usersApi.getAll().catch(() => ({ data: [] })),
-      ])
-
-      const products = productsRes.data || []
-      // ordersApi.getAll() 返回分頁結構 { orders: [], total, limit, offset, hasMore }
-      const ordersData = ordersRes.data || { orders: [], total: 0 }
-      const orders = ordersData.orders || []
-      const ordersTotal = ordersData.total || 0
-      const users = usersRes.data || []
-
-      // 計算統計數據（金額已改為整數，無需轉換）
-      const totalRevenue = orders.reduce(
-        (sum: number, order: { totalAmount?: number }) => sum + (order.totalAmount || 0),
-        0
-      )
-
-      setStats({
-        totalProducts: products.length,
-        totalOrders: ordersTotal, // 使用分頁的 total 而非陣列長度
-        totalUsers: users.length,
-        totalRevenue,
-      })
-
-      // 取得最近 5 筆訂單
-      const sortedOrders = [...orders]
-        .sort((a: { createdAt: string }, b: { createdAt: string }) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-        .slice(0, 5)
-        .map((order: {
-          id: string
-          orderNumber: string
-          shippingAddress?: { name?: string }
-          totalAmount: number
-          status: string
-          createdAt: string
-        }) => ({
-          id: order.id,
-          orderNumber: order.orderNumber,
-          customerName: order.shippingAddress?.name || '未知',
-          totalAmount: order.totalAmount,
-          status: order.status,
-          createdAt: order.createdAt,
-        }))
-
-      setRecentOrders(sortedOrders)
-
-      // 取得最近 5 位新會員
-      const sortedUsers = [...users]
-        .sort((a: { createdAt: string }, b: { createdAt: string }) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-        .slice(0, 5)
-        .map((user: { id: string; name: string; email: string; createdAt: string }) => ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          createdAt: user.createdAt,
-        }))
-
-      setRecentUsers(sortedUsers)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '載入儀表板資料失敗'
-      setError(message)
-      logger.error('[useDashboard] API 錯誤', { error: err })
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  // 獲取圖表資料
-  const fetchChartData = useCallback(async (period: 'day' | 'week' | 'month') => {
-    setIsChartLoading(true)
-    try {
-      const [revenueRes, statusRes, productsRes] = await Promise.all([
-        dashboardApi.getRevenueTrend(period).catch(() => ({ data: [] })),
-        dashboardApi.getOrderStatus().catch(() => ({ data: [] })),
-        dashboardApi.getTopProducts(10).catch(() => ({ data: [] })),
-      ])
-
-      setRevenueTrend(revenueRes.data || [])
-      setOrderStatus(statusRes.data || [])
-      setTopProducts(productsRes.data || [])
-    } catch (err) {
-      logger.error('[useDashboard] 圖表資料載入錯誤', { error: err })
-    } finally {
-      setIsChartLoading(false)
-    }
-  }, [])
-
-  // 當 period 改變時重新獲取營收趨勢
-  const handlePeriodChange = useCallback((period: 'day' | 'week' | 'month') => {
-    setRevenuePeriod(period)
-    dashboardApi.getRevenueTrend(period)
-      .then((res) => setRevenueTrend(res.data || []))
-      .catch((err) => logger.error('[useDashboard] 營收趨勢載入錯誤', { error: err }))
-  }, [])
-
-  useEffect(() => {
-    fetchDashboardData()
-    fetchChartData(revenuePeriod)
-  }, [fetchDashboardData, fetchChartData, revenuePeriod])
+  const recentOrders = useMemo<RecentOrder[]>(
+    () =>
+      newestFirst(orders.data?.orders ?? []).map((order) => ({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerName: (order.shippingAddress as { name?: string } | undefined)?.name || '未知',
+        totalAmount: order.totalAmount,
+        status: order.status,
+        createdAt: order.createdAt,
+      })),
+    [orders.data]
+  )
+  const recentUsers = useMemo<RecentUser[]>(() => newestFirst(users.data ?? []), [users.data])
+  const stats: DashboardStats = {
+    totalProducts: products.data?.length ?? 0,
+    totalOrders: orders.data?.total ?? 0,
+    totalUsers: users.data?.length ?? 0,
+    totalRevenue: (orders.data?.orders ?? []).reduce((sum, order) => sum + (order.totalAmount || 0), 0),
+  }
 
   return {
     stats,
     recentOrders,
     recentUsers,
-    // 圖表資料
-    revenueTrend,
-    orderStatus,
-    topProducts,
+    revenueTrend: revenue.data ?? [],
+    orderStatus: status.data ?? [],
+    topProducts: top.data ?? [],
     revenuePeriod,
-    setRevenuePeriod: handlePeriodChange,
-    // 載入狀態
-    isLoading,
-    isChartLoading,
-    error,
-    refetch: fetchDashboardData,
+    setRevenuePeriod,
+    isLoading: products.isLoading || orders.isLoading || users.isLoading,
+    isChartLoading: revenue.isLoading || status.isLoading || top.isLoading,
+    refetch: async () => {
+      await Promise.all([products.refetch(), orders.refetch(), users.refetch()])
+    },
   }
 }

@@ -52,7 +52,6 @@ export type {
 
 // 門市據點
 export { locationsApi, locationImagesApi } from './locations.api'
-export type { LocationImage } from './locations.api'
 
 // 社群貼文
 export { socialPostsApi } from './social-posts.api'

@@ -1,8 +1,8 @@
 import { X } from 'lucide-react'
-import type { FarmTour, FarmTourBooking } from '../hooks/useFarmTours'
+import type { FarmTourBooking, FarmTourWithBookings } from '@haude/types'
 
 interface FarmTourBookingsModalProps {
-  farmTour: FarmTour
+  farmTour: FarmTourWithBookings
   onClose: () => void
 }
 
@@ -14,7 +14,7 @@ const statusLabels: Record<FarmTourBooking['status'], string> = {
 
 /** 單一活動的預約名單：店家靠這裡的姓名與電話聯絡客人 */
 export function FarmTourBookingsModal({ farmTour, onClose }: FarmTourBookingsModalProps) {
-  const bookings = [...(farmTour.bookings ?? [])].sort((a, b) =>
+  const bookings = [...farmTour.bookings].sort((a, b) =>
     b.createdAt.localeCompare(a.createdAt)
   )
   const active = bookings.filter((b) => b.status !== 'cancelled')

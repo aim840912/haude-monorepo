@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { Plus, Trash2, Info, AlertTriangle, AlertCircle, Wrench, ExternalLink } from 'lucide-react'
 import { api } from '@/services/api/client'
 import { useToast } from '@/components/ui/Toast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { SystemBanner, SystemBannerType, CreateSystemBannerData } from '@haude/types'
-import logger from '../../lib/logger'
+import { useApiQuery } from '../../lib/use-api'
 
 const BANNER_TYPES: { value: SystemBannerType; label: string; icon: typeof Info }[] = [
   { value: 'info', label: '一般資訊', icon: Info },
@@ -20,7 +20,11 @@ const BANNER_TYPES: { value: SystemBannerType; label: string; icon: typeof Info 
  */
 export function BannerManager() {
   const { success, error: showError } = useToast()
-  const [banners, setBanners] = useState<SystemBanner[]>([])
+  const { data: banners = [], refetch } = useApiQuery({
+    queryKey: ['system', 'banners'],
+    load: () => api.get<SystemBanner[]>('/admin/system/banners'),
+    errorText: '無法載入公告',
+  })
   const [loading, setLoading] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -33,20 +37,6 @@ export function BannerManager() {
     message: '',
     dismissible: true,
   })
-
-  // Declared before the effect that calls it; stable so the effect runs once
-  const fetchBanners = useCallback(async () => {
-    try {
-      const response = await api.get<SystemBanner[]>('/admin/system/banners')
-      setBanners(response.data)
-    } catch (err) {
-      logger.error('Failed to fetch banners', { error: err })
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchBanners()
-  }, [fetchBanners])
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -66,7 +56,7 @@ export function BannerManager() {
         message: '',
         dismissible: true,
       })
-      fetchBanners()
+      void refetch()
     } catch (err) {
       showError('建立失敗', err instanceof Error ? err.message : '請稍後再試')
     } finally {
@@ -85,7 +75,7 @@ export function BannerManager() {
     try {
       await api.delete(`/admin/system/banners/${confirmDeleteId}`)
       success('公告已刪除')
-      fetchBanners()
+      void refetch()
       setConfirmDeleteId(null)
     } catch (err) {
       showError('刪除失敗', err instanceof Error ? err.message : '請稍後再試')
@@ -104,7 +94,7 @@ export function BannerManager() {
     try {
       await api.delete('/admin/system/banners')
       success('所有公告已清除')
-      fetchBanners()
+      void refetch()
       setConfirmClearAll(false)
     } catch (err) {
       showError('清除失敗', err instanceof Error ? err.message : '請稍後再試')

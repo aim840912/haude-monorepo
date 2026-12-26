@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react'
+import { useCallback } from 'react'
 import { FileSpreadsheet } from 'lucide-react'
 import {
   LineChart,
@@ -27,18 +27,8 @@ export function ReportsPage() {
     isTrendLoading,
     isDetailLoading,
     error,
-    fetchAll,
+    applyFilters,
   } = useReports()
-
-  // 初始載入
-  useEffect(() => {
-    fetchAll()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 處理篩選條件變更
-  const handleFiltersApply = useCallback(() => {
-    fetchAll()
-  }, [fetchAll])
 
   // 處理匯出
   const handleExport = useCallback(() => {
@@ -91,7 +81,7 @@ export function ReportsPage() {
         onEndDateChange={(date) => setFilters({ ...filters, endDate: date })}
         onCompareModeChange={(mode) => setFilters({ ...filters, compareMode: mode })}
         onGroupByChange={(groupBy) => setFilters({ ...filters, groupBy })}
-        onRefresh={handleFiltersApply}
+        onRefresh={applyFilters}
         onExport={handleExport}
         isLoading={isLoading}
       />

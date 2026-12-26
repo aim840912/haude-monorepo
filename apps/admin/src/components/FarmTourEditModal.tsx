@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Loader2 } from 'lucide-react'
-import type { FarmTour, CreateFarmTourData, UpdateFarmTourData } from '../hooks/useFarmTours'
+import type { FarmTour, CreateFarmTourData, UpdateFarmTourData } from '@haude/types'
 import { ImageManager } from './ImageManager'
 import { farmTourImagesApi, type FarmTourImage } from '../services/api'
 import logger from '../lib/logger'

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, RefreshCw, Edit, Trash2, ExternalLink, Facebook, Instagram, ToggleLeft, ToggleRight } from 'lucide-react'
-import { useSocialPosts, SocialPost, CreateSocialPostData, UpdateSocialPostData } from '../hooks/useSocialPosts'
+import type { SocialPost } from '../services/api'
+import { useSocialPosts, type CreateSocialPostData, type UpdateSocialPostData } from '../hooks/useSocialPosts'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
 // 平台圖示

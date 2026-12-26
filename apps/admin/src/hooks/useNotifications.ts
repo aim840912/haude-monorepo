@@ -1,187 +1,51 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { notificationsApi, Notification } from '../services/api'
-import { logger } from '../lib/logger'
+import { useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { notificationsApi } from '../services/api'
+import { useApiMutation, useApiQuery } from '../lib/use-api'
 
-interface UseNotificationsOptions {
-  /** 輪詢間隔（毫秒），預設 30 秒 */
-  pollingInterval?: number
-  /** 是否自動開始輪詢，預設 true */
-  autoPolling?: boolean
-}
+const KEY = ['notifications']
+const UNREAD_POLL_MS = 30_000
 
-interface UseNotificationsReturn {
-  /** 通知列表 */
-  notifications: Notification[]
-  /** 未讀數量 */
-  unreadCount: number
-  /** 載入狀態 */
-  isLoading: boolean
-  /** 錯誤訊息 */
-  error: string | null
-  /** 重新取得通知 */
-  refresh: () => Promise<void>
-  /** 標記單一通知為已讀 */
-  markAsRead: (id: string) => Promise<void>
-  /** 標記所有通知為已讀 */
-  markAllAsRead: () => Promise<void>
-  /** 刪除通知 */
-  deleteNotification: (id: string) => Promise<void>
-  /** 開始輪詢 */
-  startPolling: () => void
-  /** 停止輪詢 */
-  stopPolling: () => void
-}
+export function useNotifications() {
+  const client = useQueryClient()
+  const list = useApiQuery({
+    queryKey: [...KEY, 'list'],
+    load: () => notificationsApi.getAll({ limit: 50 }),
+    errorText: '無法載入通知',
+  })
+  // Only the count is polled (and only while the tab is visible)
+  const unread = useApiQuery({
+    queryKey: [...KEY, 'unread'],
+    load: notificationsApi.getUnreadCount,
+    errorText: '無法載入未讀數量',
+    refetchInterval: UNREAD_POLL_MS,
+  })
+  const read = useApiMutation({
+    send: (id: string) => notificationsApi.markAsRead(id),
+    refresh: [KEY],
+    errorText: '標記已讀失敗',
+  })
+  const readAll = useApiMutation({
+    send: () => notificationsApi.markAllAsRead(),
+    refresh: [KEY],
+    errorText: '標記已讀失敗',
+  })
+  const remove = useApiMutation({
+    send: (id: string) => notificationsApi.delete(id),
+    refresh: [KEY],
+    errorText: '刪除通知失敗',
+  })
 
-export function useNotifications(
-  options: UseNotificationsOptions = {}
-): UseNotificationsReturn {
-  const { pollingInterval = 30000, autoPolling = true } = options
-
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  const pollingRef = useRef<NodeJS.Timeout | null>(null)
-  const isPollingRef = useRef(false)
-
-  // 取得通知列表
-  const fetchNotifications = useCallback(async () => {
-    try {
-      const { data } = await notificationsApi.getAll({ limit: 50 })
-      setNotifications(data.notifications)
-      setError(null)
-    } catch (err) {
-      logger.error('Failed to fetch notifications', { error: err instanceof Error ? err.message : String(err) })
-      setError('無法載入通知')
-    }
-  }, [])
-
-  // 取得未讀數量
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const { data } = await notificationsApi.getUnreadCount()
-      setUnreadCount(data.count)
-    } catch (err) {
-      logger.error('Failed to fetch unread count', { error: err instanceof Error ? err.message : String(err) })
-    }
-  }, [])
-
-  // 重新取得所有資料
-  const refresh = useCallback(async () => {
-    setIsLoading(true)
-    await Promise.all([fetchNotifications(), fetchUnreadCount()])
-    setIsLoading(false)
-  }, [fetchNotifications, fetchUnreadCount])
-
-  // 標記單一通知為已讀
-  const markAsRead = useCallback(async (id: string) => {
-    try {
-      await notificationsApi.markAsRead(id)
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
-        )
-      )
-      setUnreadCount((prev) => Math.max(0, prev - 1))
-    } catch (err) {
-      logger.error('Failed to mark notification as read', { error: err instanceof Error ? err.message : String(err) })
-      throw err
-    }
-  }, [])
-
-  // 標記所有通知為已讀
-  const markAllAsRead = useCallback(async () => {
-    try {
-      await notificationsApi.markAllAsRead()
-      setNotifications((prev) =>
-        prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() }))
-      )
-      setUnreadCount(0)
-    } catch (err) {
-      logger.error('Failed to mark all notifications as read', { error: err instanceof Error ? err.message : String(err) })
-      throw err
-    }
-  }, [])
-
-  // 刪除通知
-  const deleteNotification = useCallback(async (id: string) => {
-    try {
-      await notificationsApi.delete(id)
-      setNotifications((prev) => prev.filter((n) => n.id !== id))
-      // 如果刪除的是未讀通知，減少未讀數量
-      setNotifications((prev) => {
-        const notification = notifications.find((n) => n.id === id)
-        if (notification && !notification.isRead) {
-          setUnreadCount((count) => Math.max(0, count - 1))
-        }
-        return prev.filter((n) => n.id !== id)
-      })
-    } catch (err) {
-      logger.error('Failed to delete notification', { error: err instanceof Error ? err.message : String(err) })
-      throw err
-    }
-  }, [notifications])
-
-  // 開始輪詢
-  const startPolling = useCallback(() => {
-    if (isPollingRef.current) return
-
-    isPollingRef.current = true
-    pollingRef.current = setInterval(() => {
-      fetchUnreadCount()
-    }, pollingInterval)
-
-    logger.debug('Notification polling started', { interval: pollingInterval })
-  }, [fetchUnreadCount, pollingInterval])
-
-  // 停止輪詢
-  const stopPolling = useCallback(() => {
-    if (pollingRef.current) {
-      clearInterval(pollingRef.current)
-      pollingRef.current = null
-    }
-    isPollingRef.current = false
-    logger.debug('Notification polling stopped')
-  }, [])
-
-  // 初始化載入
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refresh()
-  }, [refresh])
-
-  // 自動輪詢（含 Page Visibility 守衛：tab hidden 時停止輪詢，恢復時重啟）
-  useEffect(() => {
-    if (!autoPolling) return
-
-    startPolling()
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        stopPolling()
-      } else {
-        startPolling()
-      }
-    }
-    document.addEventListener('visibilitychange', onVisibility)
-
-    return () => {
-      stopPolling()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
-  }, [autoPolling, startPolling, stopPolling])
+  const refresh = useCallback(() => client.invalidateQueries({ queryKey: KEY }), [client])
 
   return {
-    notifications,
-    unreadCount,
-    isLoading,
-    error,
+    notifications: list.data?.notifications ?? [],
+    unreadCount: unread.data?.count ?? 0,
+    isLoading: list.isLoading,
+    error: list.error,
     refresh,
-    markAsRead,
-    markAllAsRead,
-    deleteNotification,
-    startPolling,
-    stopPolling,
+    markAsRead: async (id: string) => void (await read.submit(id)),
+    markAllAsRead: async () => void (await readAll.submit(undefined)),
+    deleteNotification: async (id: string) => void (await remove.submit(id)),
   }
 }

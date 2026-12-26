@@ -1,3 +1,4 @@
+import type { AuditLogEntry, AuditOperator } from '../../hooks/useAuditLogs'
 import { api } from './client'
 
 // ==================== Audit Logs API ====================
@@ -19,7 +20,7 @@ export const auditLogsApi = {
     const params = Object.fromEntries(
       Object.entries(filters).filter(([, v]) => v !== undefined && v !== ''),
     )
-    return api.get('/admin/audit-logs', { params })
+    return api.get<{ data: AuditLogEntry[]; total: number }>('/admin/audit-logs', { params })
   },
-  getOperators: () => api.get('/admin/audit-logs/operators'),
+  getOperators: () => api.get<AuditOperator[]>('/admin/audit-logs/operators'),
 }

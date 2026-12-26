@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, Search, Edit, Trash2, RefreshCw, MapPin, Phone, Clock, Star } from 'lucide-react'
-import { useLocations, Location } from '../hooks/useLocations'
+import type { Location } from '@haude/types'
+import { useLocations } from '../hooks/useLocations'
 import { LocationEditModal } from '../components/LocationEditModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
@@ -27,8 +28,7 @@ export function LocationsPage() {
     location.address.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
-  if (isLoading && locations.length === 0) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
@@ -212,7 +212,6 @@ export function LocationsPage() {
           location={editingLocation}
           isOpen={!!editingLocation}
           isLoading={isUpdating}
-          // No refetch: saving and deleting already do it, and a second one trips the API's 3 requests/second limit
           onClose={() => setEditingLocation(null)}
           onUpdate={updateLocation}
           onDelete={deleteLocation}

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Search, RefreshCw, Crown, Award, Star, Coins, ChevronRight } from 'lucide-react'
 import { useMembers } from '../hooks/useMembers'
+import { useDebouncedValue } from '../lib/use-debounced-value'
 import { MemberLevel } from '../services/api'
 import { useNavigate } from 'react-router-dom'
 
@@ -47,9 +48,10 @@ export function UsersPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [levelFilter, setLevelFilter] = useState<MemberLevel | ''>('')
 
+  const debouncedSearch = useDebouncedValue(searchQuery)
   const { members, total, isLoading, error, refetch } = useMembers({
     level: levelFilter || undefined,
-    search: searchQuery || undefined,
+    search: debouncedSearch || undefined,
   })
 
   // 過濾會員（本地再次過濾以確保即時響應）

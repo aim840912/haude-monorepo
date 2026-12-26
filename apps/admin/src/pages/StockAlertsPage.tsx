@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { productsApi, stockAlertsApi } from '../services/api'
 import { useToast } from '../components/ui/Toast'
 import logger from '../lib/logger'
+import { useApiQuery } from '../lib/use-api'
 
 /** API 建立設定時的預設門檻（notifications.service upsertStockAlertSetting） */
 const DEFAULT_THRESHOLD = 10
@@ -52,43 +53,32 @@ function mergeRows(
 
 export function StockAlertsPage() {
   const { success, error: showError } = useToast()
-  const [rows, setRows] = useState<Row[]>([])
+  const products = useApiQuery({
+    queryKey: ['products', 'admin'],
+    load: productsApi.getAllAdmin,
+    errorText: '無法載入商品',
+  })
+  const settings = useApiQuery({
+    queryKey: ['stock-alerts'],
+    load: stockAlertsApi.getAll,
+    errorText: '無法載入庫存預警設定',
+  })
+  const isLoading = products.isLoading || settings.isLoading
+  const loadError = products.error ?? settings.error
+  const rows = mergeRows(products.data ?? [], settings.data ?? [])
   const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
 
-  const fetchRows = useCallback(async () => {
-    try {
-      setIsLoading(true)
-      setLoadError(null)
-      const [productsRes, settingsRes] = await Promise.all([
-        productsApi.getAllAdmin(),
-        stockAlertsApi.getAll(),
-      ])
-      setRows(mergeRows(productsRes.data as ProductStock[], settingsRes.data))
-      setDrafts({})
-    } catch (err) {
-      logger.error('取得庫存預警設定失敗', { error: err })
-      setLoadError('無法載入庫存預警設定')
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchRows()
-  }, [fetchRows])
+  const reload = async () => {
+    await Promise.all([products.refetch(), settings.refetch()])
+    setDrafts({})
+  }
 
   const save = async (row: Row, changes: { threshold?: number; isEnabled?: boolean }) => {
     setSavingId(row.product.id)
     try {
       await stockAlertsApi.update(row.product.id, changes)
-      setRows((prev) =>
-        prev.map((r) =>
-          r.product.id === row.product.id ? { ...r, ...changes, configured: true } : r,
-        ),
-      )
+      await settings.refetch()
       setDrafts((prev) => {
         const next = { ...prev }
         delete next[row.product.id]
@@ -144,7 +134,7 @@ export function StockAlertsPage() {
         <p className="text-red-600 mb-4">{loadError}</p>
         <button
           type="button"
-          onClick={fetchRows}
+          onClick={reload}
           className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
         >
           <RefreshCw className="w-4 h-4" />
@@ -165,7 +155,7 @@ export function StockAlertsPage() {
         </div>
         <button
           type="button"
-          onClick={fetchRows}
+          onClick={reload}
           className="p-2 text-gray-600 hover:text-green-600 hover:bg-gray-100 rounded-lg"
           aria-label="重新整理"
           title="重新整理"

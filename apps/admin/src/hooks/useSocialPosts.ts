@@ -1,139 +1,45 @@
-import { useState, useEffect, useCallback } from 'react'
-import { socialPostsApi } from '../services/api'
-import logger from '../lib/logger'
+import { socialPostsApi, type SocialPost } from '../services/api'
+import { useApiMutation, useApiQuery } from '../lib/use-api'
 
-export interface SocialPost {
-  id: string
-  platform: 'facebook' | 'instagram'
-  url: string
-  title?: string
-  sortOrder: number
-  isActive: boolean
-  createdAt: string
-  updatedAt: string
-}
+const KEY = ['social-posts']
 
-export interface CreateSocialPostData {
-  platform: 'facebook' | 'instagram'
-  url: string
-  title?: string
-  sortOrder?: number
-  isActive?: boolean
-}
+export type CreateSocialPostData = Pick<SocialPost, 'platform' | 'url'> &
+  Partial<Pick<SocialPost, 'title' | 'sortOrder' | 'isActive'>>
 
-export interface UpdateSocialPostData {
-  platform?: 'facebook' | 'instagram'
-  url?: string
-  title?: string
-  sortOrder?: number
-  isActive?: boolean
-}
+export type UpdateSocialPostData = Partial<CreateSocialPostData>
 
-interface UseSocialPostsReturn {
-  posts: SocialPost[]
-  isLoading: boolean
-  error: string | null
-  refetch: () => Promise<void>
-  createPost: (data: CreateSocialPostData) => Promise<boolean>
-  updatePost: (id: string, data: UpdateSocialPostData) => Promise<boolean>
-  deletePost: (id: string) => Promise<boolean>
-  reorderPosts: (ids: string[]) => Promise<boolean>
-  isCreating: boolean
-  isUpdating: boolean
-  isDeleting: boolean
-}
-
-export function useSocialPosts(): UseSocialPostsReturn {
-  const [posts, setPosts] = useState<SocialPost[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
-  const [isUpdating, setIsUpdating] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  const fetchPosts = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const { data } = await socialPostsApi.getAllAdmin()
-      setPosts(data)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '載入社群貼文失敗'
-      setError(message)
-      logger.error('[useSocialPosts] API 錯誤', { error: err })
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  const createPost = useCallback(async (data: CreateSocialPostData): Promise<boolean> => {
-    setIsCreating(true)
-    try {
-      await socialPostsApi.create(data)
-      await fetchPosts()
-      return true
-    } catch (err) {
-      logger.error('[useSocialPosts] 建立失敗', { error: err })
-      return false
-    } finally {
-      setIsCreating(false)
-    }
-  }, [fetchPosts])
-
-  const updatePost = useCallback(async (id: string, data: UpdateSocialPostData): Promise<boolean> => {
-    setIsUpdating(true)
-    try {
-      await socialPostsApi.update(id, data)
-      await fetchPosts()
-      return true
-    } catch (err) {
-      logger.error('[useSocialPosts] 更新失敗', { error: err })
-      return false
-    } finally {
-      setIsUpdating(false)
-    }
-  }, [fetchPosts])
-
-  const deletePost = useCallback(async (id: string): Promise<boolean> => {
-    setIsDeleting(true)
-    try {
-      await socialPostsApi.delete(id)
-      await fetchPosts()
-      return true
-    } catch (err) {
-      logger.error('[useSocialPosts] 刪除失敗', { error: err })
-      return false
-    } finally {
-      setIsDeleting(false)
-    }
-  }, [fetchPosts])
-
-  const reorderPosts = useCallback(async (ids: string[]): Promise<boolean> => {
-    try {
-      await socialPostsApi.reorder(ids)
-      await fetchPosts()
-      return true
-    } catch (err) {
-      logger.error('[useSocialPosts] 排序失敗', { error: err })
-      return false
-    }
-  }, [fetchPosts])
-
-  useEffect(() => {
-    fetchPosts()
-  }, [fetchPosts])
+export function useSocialPosts() {
+  const { data, isLoading, error, refetch } = useApiQuery({
+    queryKey: KEY,
+    load: socialPostsApi.getAllAdmin,
+    errorText: '載入社群貼文失敗',
+  })
+  const create = useApiMutation({
+    send: (data: CreateSocialPostData) => socialPostsApi.create(data),
+    refresh: [KEY],
+    errorText: '新增失敗',
+  })
+  const update = useApiMutation({
+    send: ({ id, data }: { id: string; data: UpdateSocialPostData }) => socialPostsApi.update(id, data),
+    refresh: [KEY],
+    errorText: '更新失敗',
+  })
+  const remove = useApiMutation({
+    send: (id: string) => socialPostsApi.delete(id),
+    refresh: [KEY],
+    errorText: '刪除失敗',
+  })
 
   return {
-    posts,
+    posts: data ?? [],
     isLoading,
     error,
-    refetch: fetchPosts,
-    createPost,
-    updatePost,
-    deletePost,
-    reorderPosts,
-    isCreating,
-    isUpdating,
-    isDeleting,
+    refetch,
+    createPost: async (data: CreateSocialPostData) => (await create.submit(data)).ok,
+    updatePost: async (id: string, data: UpdateSocialPostData) => (await update.submit({ id, data })).ok,
+    deletePost: async (id: string) => (await remove.submit(id)).ok,
+    isCreating: create.isPending,
+    isUpdating: update.isPending,
+    isDeleting: remove.isPending,
   }
 }

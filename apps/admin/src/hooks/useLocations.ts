@@ -1,176 +1,41 @@
-import { useState, useEffect, useCallback } from 'react'
+import type { UpdateLocationData } from '@haude/types'
 import { locationsApi } from '../services/api'
-import logger from '../lib/logger'
+import { useApiMutation, useApiQuery } from '../lib/use-api'
 
-export interface Location {
-  id: string
-  name: string
-  title?: string
-  address: string
-  landmark?: string
-  phone?: string
-  lineId?: string
-  hours?: string
-  closedDays?: string
-  parking?: string
-  publicTransport?: string
-  features: string[]
-  specialties: string[]
-  lat?: number
-  lng?: number
-  image?: string
-  isMain: boolean
-  isActive: boolean
-  isDraft?: boolean
-  createdAt: string
-  updatedAt: string
-}
+const KEY = ['locations']
 
-export interface CreateLocationData {
-  name: string
-  address: string
-  title?: string
-  landmark?: string
-  phone?: string
-  lineId?: string
-  hours?: string
-  closedDays?: string
-  parking?: string
-  publicTransport?: string
-  features?: string[]
-  specialties?: string[]
-  lat?: number
-  lng?: number
-  image?: string
-  isMain?: boolean
-  isActive?: boolean
-}
-
-export interface UpdateLocationData {
-  name?: string
-  title?: string
-  address?: string
-  landmark?: string
-  phone?: string
-  lineId?: string
-  hours?: string
-  closedDays?: string
-  parking?: string
-  publicTransport?: string
-  features?: string[]
-  specialties?: string[]
-  lat?: number
-  lng?: number
-  image?: string
-  isMain?: boolean
-  isActive?: boolean
-}
-
-interface UseLocationsReturn {
-  locations: Location[]
-  isLoading: boolean
-  error: string | null
-  refetch: () => Promise<void>
-  createDraft: () => Promise<Location | null>
-  createLocation: (data: CreateLocationData) => Promise<boolean>
-  updateLocation: (id: string, data: UpdateLocationData) => Promise<boolean>
-  deleteLocation: (id: string) => Promise<boolean>
-  isCreating: boolean
-  isUpdating: boolean
-  isDeleting: boolean
-}
-
-export function useLocations(): UseLocationsReturn {
-  const [locations, setLocations] = useState<Location[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [isCreating, setIsCreating] = useState(false)
-  const [isUpdating, setIsUpdating] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  const fetchLocations = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const { data } = await locationsApi.getAllAdmin()
-      setLocations(data)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '載入門市據點失敗'
-      setError(message)
-      logger.error('[useLocations] API 錯誤', { error: err })
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  const createDraft = useCallback(async (): Promise<Location | null> => {
-    try {
-      const { data } = await locationsApi.createDraft()
-      return data
-    } catch (err) {
-      logger.error('[useLocations] 建立草稿失敗', { error: err })
-      return null
-    }
-  }, [])
-
-  const createLocation = useCallback(async (data: CreateLocationData): Promise<boolean> => {
-    setIsCreating(true)
-    try {
-      await locationsApi.create(data)
-      await fetchLocations()
-      return true
-    } catch (err) {
-      logger.error('[useLocations] 新增失敗', { error: err })
-      return false
-    } finally {
-      setIsCreating(false)
-    }
-  }, [fetchLocations])
-
-  const updateLocation = useCallback(async (id: string, data: UpdateLocationData): Promise<boolean> => {
-    setIsUpdating(true)
-    try {
-      await locationsApi.update(id, data)
-      await fetchLocations()
-      return true
-    } catch (err) {
-      logger.error('[useLocations] 更新失敗', { error: err })
-      return false
-    } finally {
-      setIsUpdating(false)
-    }
-  }, [fetchLocations])
-
-  const deleteLocation = useCallback(async (id: string): Promise<boolean> => {
-    setIsDeleting(true)
-    try {
-      await locationsApi.delete(id)
-      await fetchLocations()
-      return true
-    } catch (err) {
-      logger.error('[useLocations] 刪除失敗', { error: err })
-      await fetchLocations() // A draft whose delete failed must still show up in the list
-      return false
-    } finally {
-      setIsDeleting(false)
-    }
-  }, [fetchLocations])
-
-  useEffect(() => {
-    fetchLocations()
-  }, [fetchLocations])
+export function useLocations() {
+  const { data, isLoading, error, refetch } = useApiQuery({
+    queryKey: KEY,
+    load: locationsApi.getAllAdmin,
+    errorText: '載入門市據點失敗',
+  })
+  // No refresh: the page opens the draft in the editor and reloads once it is saved or discarded
+  const draft = useApiMutation({ send: () => locationsApi.createDraft(), errorText: '建立草稿失敗' })
+  const update = useApiMutation({
+    send: ({ id, data }: { id: string; data: UpdateLocationData }) => locationsApi.update(id, data),
+    refresh: [KEY],
+    errorText: '更新失敗',
+  })
+  const remove = useApiMutation({
+    send: (id: string) => locationsApi.delete(id),
+    refresh: [KEY],
+    refreshOnError: true, // a draft whose delete failed must still show up in the list
+    errorText: '刪除失敗',
+  })
 
   return {
-    locations,
+    locations: data ?? [],
     isLoading,
     error,
-    refetch: fetchLocations,
-    createDraft,
-    createLocation,
-    updateLocation,
-    deleteLocation,
-    isCreating,
-    isUpdating,
-    isDeleting,
+    refetch,
+    createDraft: async () => {
+      const result = await draft.submit(undefined)
+      return result.ok ? result.data : null
+    },
+    updateLocation: async (id: string, data: UpdateLocationData) => (await update.submit({ id, data })).ok,
+    deleteLocation: async (id: string) => (await remove.submit(id)).ok,
+    isUpdating: update.isPending,
+    isDeleting: remove.isPending,
   }
 }

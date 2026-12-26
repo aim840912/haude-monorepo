@@ -57,7 +57,6 @@ export function DashboardPage() {
     setRevenuePeriod,
     isLoading,
     isChartLoading,
-    error,
     refetch,
   } = useDashboard()
 
@@ -72,21 +71,6 @@ export function DashboardPage() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-        <p className="text-red-600 mb-4">{error}</p>
-        <button
-          onClick={refetch}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-        >
-          <RefreshCw className="w-4 h-4" />
-          重試
-        </button>
       </div>
     )
   }

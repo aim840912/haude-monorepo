@@ -3,7 +3,6 @@
  *
  * 測試功能：
  * - useOrders：訂單列表與分頁
- * - useOrder：單一訂單
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -17,7 +16,6 @@ const mockResponse = <T>(data: T): any => ({ data })
 vi.mock('../services/api', () => ({
   ordersApi: {
     getAll: vi.fn(),
-    getById: vi.fn(),
     updateStatus: vi.fn(),
   },
 }))
@@ -31,7 +29,8 @@ vi.mock('../lib/logger', () => ({
   },
 }))
 
-import { useOrders, useOrder, type Order } from './useOrders'
+import { useOrders, type Order } from './useOrders'
+import { createQueryWrapper } from '../test/query-wrapper'
 import { ordersApi } from '../services/api'
 
 // Mock order factory
@@ -88,7 +87,7 @@ describe('Admin 訂單 Hooks', () => {
         hasMore: false,
       }))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       expect(result.current.isLoading).toBe(true)
 
@@ -110,7 +109,7 @@ describe('Admin 訂單 Hooks', () => {
         hasMore: true,
       }))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -130,7 +129,7 @@ describe('Admin 訂單 Hooks', () => {
         hasMore: true,
       }))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -164,7 +163,7 @@ describe('Admin 訂單 Hooks', () => {
         hasMore: true,
       }))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -198,7 +197,7 @@ describe('Admin 訂單 Hooks', () => {
       }))
       vi.mocked(ordersApi.updateStatus).mockResolvedValue(mockResponse({}))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -225,7 +224,7 @@ describe('Admin 訂單 Hooks', () => {
         response: { data: { message: '此訂單已透過綠界付款，請先到「付款管理」執行退款' } },
       })
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
       })
@@ -241,7 +240,7 @@ describe('Admin 訂單 Hooks', () => {
     it('API 失敗應該設定錯誤', async () => {
       vi.mocked(ordersApi.getAll).mockRejectedValue(new Error('載入訂單失敗'))
 
-      const { result } = renderHook(() => useOrders())
+      const { result } = renderHook(() => useOrders(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -251,64 +250,4 @@ describe('Admin 訂單 Hooks', () => {
     })
   })
 
-  // ========================================
-  // useOrder Hook
-  // ========================================
-
-  describe('useOrder', () => {
-    it('應該載入單一訂單', async () => {
-      const mockOrder = createMockOrder()
-      vi.mocked(ordersApi.getById).mockResolvedValue(mockResponse(mockOrder))
-
-      const { result } = renderHook(() => useOrder('order-1'))
-
-      expect(result.current.isLoading).toBe(true)
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      expect(result.current.order).toEqual(mockOrder)
-      expect(result.current.error).toBeNull()
-    })
-
-    it('應該處理 undefined orderId', () => {
-      const { result } = renderHook(() => useOrder(undefined))
-
-      expect(result.current.isLoading).toBe(false)
-      expect(result.current.order).toBeNull()
-      expect(ordersApi.getById).not.toHaveBeenCalled()
-    })
-
-    it('API 失敗應該設定錯誤', async () => {
-      vi.mocked(ordersApi.getById).mockRejectedValue(new Error('找不到訂單'))
-
-      const { result } = renderHook(() => useOrder('non-existent'))
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      expect(result.current.error).toBe('找不到訂單')
-    })
-
-    it('應該支援手動重新載入', async () => {
-      const mockOrder = createMockOrder()
-      vi.mocked(ordersApi.getById).mockResolvedValue(mockResponse(mockOrder))
-
-      const { result } = renderHook(() => useOrder('order-1'))
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      vi.mocked(ordersApi.getById).mockClear()
-
-      await act(async () => {
-        await result.current.refetch()
-      })
-
-      expect(ordersApi.getById).toHaveBeenCalledTimes(1)
-    })
-  })
 })

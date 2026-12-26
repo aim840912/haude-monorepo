@@ -35,8 +35,7 @@ export function ProductsPage() {
     product.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
-  if (isLoading && products.length === 0) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />

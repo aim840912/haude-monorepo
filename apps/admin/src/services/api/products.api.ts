@@ -1,34 +1,13 @@
+import type { Product, UpdateProductData } from '@haude/types'
 import { api } from './client'
 
 // ==================== Products API ====================
 
 export const productsApi = {
-  getAll: () => api.get('/products'),
-  getAllAdmin: () => api.get('/admin/products'),
-  getById: (id: string) => api.get(`/admin/products/${id}`),
-  createDraft: () => api.post('/admin/products/draft'),
-  create: (data: {
-    name: string
-    description?: string
-    price: number
-    category?: string
-    inventory?: number
-    priceUnit?: string
-  }) => api.post('/admin/products', data),
-  update: (
-    id: string,
-    data: {
-      name?: string
-      description?: string
-      price?: number
-      category?: string
-      stock?: number
-      isActive?: boolean
-      isDraft?: boolean
-      priceUnit?: string
-      isReviewsVisible?: boolean
-    }
-  ) => api.put(`/products/${id}`, data),
+  getAll: () => api.get<Product[]>('/products'),
+  getAllAdmin: () => api.get<Product[]>('/admin/products'),
+  createDraft: () => api.post<Product>('/admin/products/draft'),
+  update: (id: string, data: UpdateProductData) => api.put<Product>(`/products/${id}`, data),
   delete: (id: string) => api.delete(`/products/${id}`),
 }
 

@@ -1,4 +1,6 @@
 import { lazy, Suspense } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from './lib/query-client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 // 高頻首屏頁面 - 靜態 import
 import { DashboardPage } from './pages/DashboardPage'
@@ -33,6 +35,7 @@ const StockAlertsPage = lazy(() => import('./pages/StockAlertsPage').then((m) =>
 function App() {
   return (
     <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <BrowserRouter>
           <SystemStatusProvider>
@@ -76,6 +79,7 @@ function App() {
           </SystemStatusProvider>
         </BrowserRouter>
       </ToastProvider>
+      </QueryClientProvider>
       {import.meta.env.DEV && <Agentation endpoint="http://localhost:4747" />}
     </ErrorBoundary>
   )

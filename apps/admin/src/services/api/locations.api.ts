@@ -1,3 +1,4 @@
+import type { Location, LocationImage, UpdateLocationData } from '@haude/types'
 import { api } from './client'
 import type { UploadUrlResponse } from './products.api'
 
@@ -5,70 +6,13 @@ import type { UploadUrlResponse } from './products.api'
 // 門市據點管理
 
 export const locationsApi = {
-  // 公開 API
-  getAll: () => api.get('/locations'),
-  getMain: () => api.get('/locations/main'),
-  getById: (id: string) => api.get(`/admin/locations/${id}`),
-  // 管理員 API
-  getAllAdmin: () => api.get('/admin/locations'),
-  createDraft: () => api.post('/admin/locations/draft'),
-  create: (data: {
-    name: string
-    address: string
-    title?: string
-    landmark?: string
-    phone?: string
-    lineId?: string
-    hours?: string
-    closedDays?: string
-    parking?: string
-    publicTransport?: string
-    features?: string[]
-    specialties?: string[]
-    lat?: number
-    lng?: number
-    image?: string
-    isMain?: boolean
-    isActive?: boolean
-  }) => api.post('/admin/locations', data),
-  update: (
-    id: string,
-    data: {
-      name?: string
-      address?: string
-      title?: string
-      landmark?: string
-      phone?: string
-      lineId?: string
-      hours?: string
-      closedDays?: string
-      parking?: string
-      publicTransport?: string
-      features?: string[]
-      specialties?: string[]
-      lat?: number
-      lng?: number
-      image?: string
-      isMain?: boolean
-      isActive?: boolean
-    }
-  ) => api.put(`/admin/locations/${id}`, data),
+  getAllAdmin: () => api.get<Location[]>('/admin/locations'),
+  createDraft: () => api.post<Location>('/admin/locations/draft'),
+  update: (id: string, data: UpdateLocationData) => api.put<Location>(`/admin/locations/${id}`, data),
   delete: (id: string) => api.delete(`/admin/locations/${id}`),
 }
 
 // ==================== Location Images API ====================
-
-export interface LocationImage {
-  id: string
-  locationId: string
-  storageUrl: string
-  filePath: string
-  altText?: string
-  displayPosition: number
-  size: 'thumbnail' | 'medium' | 'large'
-  createdAt: string
-  updatedAt: string
-}
 
 export const locationImagesApi = {
   // 取得據點的所有圖片

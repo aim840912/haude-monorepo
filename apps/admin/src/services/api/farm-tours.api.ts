@@ -1,46 +1,13 @@
+import type { FarmTour, FarmTourWithBookings, UpdateFarmTourData } from '@haude/types'
 import { api } from './client'
 import type { UploadUrlResponse } from './products.api'
 
 // ==================== Farm Tours API ====================
 
 export const farmToursApi = {
-  // 公開 API（取得所有活動）
-  getAll: () => api.get('/farm-tours'),
-  getById: (id: string) => api.get(`/farm-tours/${id}`),
-  // 管理員 API
-  getAllAdmin: () => api.get('/admin/farm-tours'),
-  createDraft: () => api.post('/admin/farm-tours/draft'),
-  create: (data: {
-    name: string
-    description: string
-    date: string
-    startTime: string
-    endTime: string
-    price: number
-    maxParticipants: number
-    location: string
-    imageUrl?: string
-    type: 'harvest' | 'workshop' | 'tour' | 'tasting'
-    tags?: string[]
-  }) => api.post('/admin/farm-tours', data),
-  update: (
-    id: string,
-    data: {
-      name?: string
-      description?: string
-      date?: string
-      startTime?: string
-      endTime?: string
-      price?: number
-      maxParticipants?: number
-      location?: string
-      imageUrl?: string
-      status?: 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
-      isActive?: boolean
-      type?: 'harvest' | 'workshop' | 'tour' | 'tasting'
-      tags?: string[]
-    }
-  ) => api.put(`/admin/farm-tours/${id}`, data),
+  getAllAdmin: () => api.get<FarmTourWithBookings[]>('/admin/farm-tours'),
+  createDraft: () => api.post<FarmTour>('/admin/farm-tours/draft'),
+  update: (id: string, data: UpdateFarmTourData) => api.put<FarmTour>(`/admin/farm-tours/${id}`, data),
   delete: (id: string) => api.delete(`/admin/farm-tours/${id}`),
 }
 

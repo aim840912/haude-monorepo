@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, Search, Edit, Trash2, RefreshCw, Calendar, MapPin, Users, ClipboardList } from 'lucide-react'
-import { useFarmTours, FarmTour } from '../hooks/useFarmTours'
+import type { FarmTour, FarmTourWithBookings } from '@haude/types'
+import { useFarmTours } from '../hooks/useFarmTours'
 import { FarmTourEditModal } from '../components/FarmTourEditModal'
 import { FarmTourBookingsModal } from '../components/FarmTourBookingsModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -33,7 +34,7 @@ export function FarmToursPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [editingTour, setEditingTour] = useState<FarmTour | null>(null)
   const [deletingTour, setDeletingTour] = useState<FarmTour | null>(null)
-  const [viewingTour, setViewingTour] = useState<FarmTour | null>(null)
+  const [viewingTour, setViewingTour] = useState<FarmTourWithBookings | null>(null)
   const [isCreatingDraft, setIsCreatingDraft] = useState(false)
   const { farmTours, isLoading, error, refetch, createDraft, updateFarmTour, deleteFarmTour, isUpdating, isDeleting } = useFarmTours()
 
@@ -53,8 +54,7 @@ export function FarmToursPage() {
     tour.location.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
-  if (isLoading && farmTours.length === 0) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
@@ -220,7 +220,7 @@ export function FarmToursPage() {
                     >
                       <ClipboardList className="w-4 h-4" />
                       <span className="text-sm">
-                        {tour.bookings?.filter((b) => b.status !== 'cancelled').length ?? 0}
+                        {tour.bookings.filter((b) => b.status !== 'cancelled').length}
                       </span>
                     </button>
                     <button
@@ -257,7 +257,6 @@ export function FarmToursPage() {
           farmTour={editingTour}
           isOpen={!!editingTour}
           isLoading={isUpdating}
-          // No refetch: saving and deleting already do it, and a second one trips the API's 3 requests/second limit
           onClose={() => setEditingTour(null)}
           onUpdate={updateFarmTour}
           onDelete={deleteFarmTour}

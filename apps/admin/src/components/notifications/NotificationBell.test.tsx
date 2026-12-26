@@ -10,6 +10,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NotificationBell } from './NotificationBell'
 import { notificationsApi } from '../../services/api'
+import { createQueryWrapper } from '../../test/query-wrapper'
 
 vi.mock('../../services/api', () => ({
   notificationsApi: {
@@ -32,7 +33,7 @@ describe('NotificationBell', () => {
   })
 
   it('打開時重新抓通知列表，看得到載入頁面之後才產生的通知', async () => {
-    render(<NotificationBell />)
+    render(<NotificationBell />, { wrapper: createQueryWrapper() })
     await waitFor(() => expect(getAll).toHaveBeenCalledTimes(1))
 
     getAll.mockResolvedValue({

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FarmTourBookingsModal } from './FarmTourBookingsModal'
-import type { FarmTour, FarmTourBooking } from '../hooks/useFarmTours'
+import type { FarmTourBooking, FarmTourWithBookings } from '@haude/types'
 
 const booking = (overrides: Partial<FarmTourBooking>): FarmTourBooking => ({
   id: 'b1',
@@ -11,11 +11,14 @@ const booking = (overrides: Partial<FarmTourBooking>): FarmTourBooking => ({
   notes: '素食',
   status: 'pending',
   createdAt: '2026-12-26T08:00:00.000Z',
+  updatedAt: '2026-12-26T08:00:00.000Z',
+  tourId: 't1',
+  userId: 'u1',
   ...overrides,
 })
 
 const tour = (bookings: FarmTourBooking[]) =>
-  ({ id: 't1', name: '採茶體驗', date: '2027-03-20T00:00:00.000Z', startTime: '09:00', bookings }) as FarmTour
+  ({ id: 't1', name: '採茶體驗', date: '2027-03-20T00:00:00.000Z', startTime: '09:00', bookings }) as FarmTourWithBookings
 
 describe('FarmTourBookingsModal', () => {
   it('顯示聯絡人、可撥打的電話與備註', () => {

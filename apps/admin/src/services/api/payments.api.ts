@@ -1,3 +1,4 @@
+import type { Payment, PaymentLog, PaymentStats } from '../../hooks/usePayments'
 import { api } from './client'
 
 // ==================== Payments API ====================
@@ -5,10 +6,10 @@ import { api } from './client'
 
 export const paymentsApi = {
   getAll: (limit = 20, offset = 0) =>
-    api.get(`/admin/payments?limit=${limit}&offset=${offset}`),
+    api.get<{ data: Payment[]; total: number }>(`/admin/payments?limit=${limit}&offset=${offset}`),
   getLogs: (limit = 50, offset = 0) =>
-    api.get(`/admin/payments/logs?limit=${limit}&offset=${offset}`),
-  getStats: () => api.get('/admin/payments/stats'),
+    api.get<{ data: PaymentLog[]; total: number }>(`/admin/payments/logs?limit=${limit}&offset=${offset}`),
+  getStats: () => api.get<PaymentStats>('/admin/payments/stats'),
   // 退款
   processRefund: (data: {
     paymentId: string

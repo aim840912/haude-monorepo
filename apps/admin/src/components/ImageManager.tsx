@@ -7,7 +7,7 @@ import { getProductPlaceholder } from '../config/placeholder.config'
 export interface ManagedImage {
   id: string
   storageUrl: string
-  altText?: string
+  altText?: string | null
 }
 
 // API adapter — all *ImagesApi objects satisfy this shape

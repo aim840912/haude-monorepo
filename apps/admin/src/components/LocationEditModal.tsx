@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Loader2 } from 'lucide-react'
-import type { Location, CreateLocationData, UpdateLocationData } from '../hooks/useLocations'
+import type { Location, CreateLocationData, UpdateLocationData, LocationImage } from '@haude/types'
 import { ImageManager } from './ImageManager'
-import { locationImagesApi, type LocationImage } from '../services/api'
+import { locationImagesApi } from '../services/api'
 import logger from '../lib/logger'
 
 interface LocationEditModalProps {

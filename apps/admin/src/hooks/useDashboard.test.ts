@@ -40,6 +40,7 @@ vi.mock('../lib/logger', () => ({
 }))
 
 import { useDashboard } from './useDashboard'
+import { createQueryWrapper } from '../test/query-wrapper'
 import { productsApi, ordersApi, usersApi, dashboardApi } from '../services/api'
 
 describe('useDashboard', () => {
@@ -73,7 +74,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([{ status: 'PAID', count: 1, label: '已付款' }]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([{ id: 'p1', name: '產品1', sales: 10, revenue: 5000 }]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -83,7 +84,6 @@ describe('useDashboard', () => {
       expect(result.current.stats.totalOrders).toBe(2)
       expect(result.current.stats.totalUsers).toBe(1)
       expect(result.current.stats.totalRevenue).toBe(3000) // 1000 + 2000
-      expect(result.current.error).toBeNull()
     })
 
     it('應該計算最近訂單', async () => {
@@ -100,7 +100,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -122,7 +122,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -149,7 +149,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isChartLoading).toBe(false)
@@ -170,7 +170,7 @@ describe('useDashboard', () => {
       ]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isChartLoading).toBe(false)
@@ -190,7 +190,7 @@ describe('useDashboard', () => {
         { id: 'p1', name: '熱賣商品', sales: 100, revenue: 50000 },
       ]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isChartLoading).toBe(false)
@@ -208,7 +208,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -248,14 +248,13 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
       })
 
       // 由於 .catch() 處理，error 保持 null
-      expect(result.current.error).toBeNull()
       // 但統計數據使用預設值
       expect(result.current.stats.totalProducts).toBe(0)
       expect(result.current.stats.totalOrders).toBe(0)
@@ -270,7 +269,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -297,7 +296,7 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([]))
 
-      const { result } = renderHook(() => useDashboard())
+      const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)

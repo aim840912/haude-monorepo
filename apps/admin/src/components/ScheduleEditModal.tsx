@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { X, Loader2 } from 'lucide-react'
-import type { Schedule, CreateScheduleData, UpdateScheduleData } from '../hooks/useSchedules'
+import type { Schedule, CreateScheduleData, UpdateScheduleData } from '@haude/types'
 
 interface ScheduleEditModalProps {
   schedule: Schedule | null  // null = 新增模式
@@ -15,6 +15,7 @@ const statusOptions = [
   { value: 'upcoming', label: '即將開始' },
   { value: 'ongoing', label: '進行中' },
   { value: 'completed', label: '已結束' },
+  { value: 'cancelled', label: '已取消' },
 ] as const
 
 export function ScheduleEditModal({
@@ -49,7 +50,7 @@ export function ScheduleEditModal({
       setFormData({
         title: schedule.title || '',
         location: schedule.location || '',
-        date: schedule.date || '',
+        date: schedule.date.slice(0, 10),
         time: schedule.time || '',
         status: schedule.status || 'upcoming',
         products: schedule.products || [],

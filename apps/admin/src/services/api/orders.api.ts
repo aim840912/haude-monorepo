@@ -1,3 +1,4 @@
+import type { Order } from '../../hooks/useOrders'
 import { api } from './client'
 
 // ==================== Orders API (Admin) ====================
@@ -15,7 +16,7 @@ export const ordersApi = {
     })
     if (filters?.startDate) params.set('startDate', filters.startDate)
     if (filters?.endDate) params.set('endDate', filters.endDate)
-    return api.get(`/admin/orders?${params.toString()}`)
+    return api.get<{ orders: Order[]; total: number; hasMore: boolean }>(`/admin/orders?${params.toString()}`)
   },
   getForExport: (filters?: OrderExportFilters) =>
     ordersApi.getAll(10000, 0, filters),

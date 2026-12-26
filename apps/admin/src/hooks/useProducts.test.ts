@@ -3,7 +3,6 @@
  *
  * 測試功能：
  * - useProducts：產品列表與 CRUD 操作
- * - useProduct：單一產品
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -14,9 +13,7 @@ vi.mock('../services/api', () => ({
   productsApi: {
     getAll: vi.fn(),
     getAllAdmin: vi.fn(),
-    getById: vi.fn(),
     createDraft: vi.fn(),
-    create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
   },
@@ -31,7 +28,8 @@ vi.mock('../lib/logger', () => ({
   },
 }))
 
-import { useProducts, useProduct } from './useProducts'
+import { useProducts } from './useProducts'
+import { createQueryWrapper } from '../test/query-wrapper'
 import { productsApi } from '../services/api'
 import { createMockProduct, createMockAxiosResponse } from '../test/mocks'
 
@@ -56,7 +54,7 @@ describe('Admin 產品 Hooks', () => {
       ]
       vi.mocked(productsApi.getAllAdmin).mockResolvedValue(createMockAxiosResponse(mockProducts))
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       expect(result.current.isLoading).toBe(true)
 
@@ -74,7 +72,7 @@ describe('Admin 產品 Hooks', () => {
         createMockAxiosResponse(createMockProduct({ id: 'draft-1', name: '新產品草稿' }))
       )
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -89,37 +87,6 @@ describe('Admin 產品 Hooks', () => {
       expect(productsApi.createDraft).toHaveBeenCalled()
     })
 
-    it('createProduct 應該建立新產品', async () => {
-      vi.mocked(productsApi.getAllAdmin).mockResolvedValue(createMockAxiosResponse([]))
-      vi.mocked(productsApi.create).mockResolvedValue(
-        createMockAxiosResponse(createMockProduct())
-      )
-
-      const { result } = renderHook(() => useProducts())
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      let success = false
-      await act(async () => {
-        success = await result.current.createProduct({
-          name: '新產品',
-          price: 300,
-          stock: 50,
-        })
-      })
-
-      expect(success).toBe(true)
-      expect(productsApi.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: '新產品',
-          price: 300,
-          inventory: 50, // hook 將 stock 轉換為 inventory
-        })
-      )
-    })
-
     it('updateProduct 應該更新產品', async () => {
       vi.mocked(productsApi.getAllAdmin).mockResolvedValue(
         createMockAxiosResponse([createMockProduct()])
@@ -128,7 +95,7 @@ describe('Admin 產品 Hooks', () => {
         createMockAxiosResponse(createMockProduct({ price: 600 }))
       )
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -149,7 +116,7 @@ describe('Admin 產品 Hooks', () => {
       )
       vi.mocked(productsApi.delete).mockResolvedValue(createMockAxiosResponse({}))
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -171,7 +138,7 @@ describe('Admin 產品 Hooks', () => {
       const mockError = { response: { data: { message: '產品有未完成訂單，無法刪除' } } }
       vi.mocked(productsApi.delete).mockRejectedValue(mockError)
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -189,7 +156,7 @@ describe('Admin 產品 Hooks', () => {
     it('API 失敗應該設定錯誤', async () => {
       vi.mocked(productsApi.getAllAdmin).mockRejectedValue(new Error('載入產品失敗'))
 
-      const { result } = renderHook(() => useProducts())
+      const { result } = renderHook(() => useProducts(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
         expect(result.current.isLoading).toBe(false)
@@ -199,64 +166,4 @@ describe('Admin 產品 Hooks', () => {
     })
   })
 
-  // ========================================
-  // useProduct Hook
-  // ========================================
-
-  describe('useProduct', () => {
-    it('應該載入單一產品', async () => {
-      const mockProduct = createMockProduct()
-      vi.mocked(productsApi.getById).mockResolvedValue(createMockAxiosResponse(mockProduct))
-
-      const { result } = renderHook(() => useProduct('prod-1'))
-
-      expect(result.current.isLoading).toBe(true)
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      expect(result.current.product).toEqual(mockProduct)
-      expect(result.current.error).toBeNull()
-    })
-
-    it('應該處理 undefined productId', () => {
-      const { result } = renderHook(() => useProduct(undefined))
-
-      expect(result.current.isLoading).toBe(false)
-      expect(result.current.product).toBeNull()
-      expect(productsApi.getById).not.toHaveBeenCalled()
-    })
-
-    it('API 失敗應該設定錯誤', async () => {
-      vi.mocked(productsApi.getById).mockRejectedValue(new Error('找不到產品'))
-
-      const { result } = renderHook(() => useProduct('non-existent'))
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      expect(result.current.error).toBe('找不到產品')
-    })
-
-    it('應該支援手動重新載入', async () => {
-      const mockProduct = createMockProduct()
-      vi.mocked(productsApi.getById).mockResolvedValue(createMockAxiosResponse(mockProduct))
-
-      const { result } = renderHook(() => useProduct('prod-1'))
-
-      await waitFor(() => {
-        expect(result.current.isLoading).toBe(false)
-      })
-
-      vi.mocked(productsApi.getById).mockClear()
-
-      await act(async () => {
-        await result.current.refetch()
-      })
-
-      expect(productsApi.getById).toHaveBeenCalledTimes(1)
-    })
-  })
 })

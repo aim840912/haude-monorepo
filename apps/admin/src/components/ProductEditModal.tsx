@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Loader2 } from 'lucide-react'
 import type { Product } from '@haude/types'
-import type { CreateProductData, UpdateProductData } from '../hooks/useProducts'
+import type { CreateProductData, UpdateProductData } from '@haude/types'
 import { ImageManager } from './ImageManager'
 import { productImagesApi, type ProductImage } from '../services/api'
 import logger from '../lib/logger'
@@ -227,7 +227,8 @@ export function ProductEditModal({
         description: formData.description.trim(),
         category: formData.category.trim(),
         price: formData.price,
-        stock: formData.stock,
+        // Only when edited: orders may have changed the stock since this form was opened
+        ...(formData.stock !== product.stock && { stock: formData.stock }),
         isActive: formData.isActive,
         priceUnit: formData.priceUnit || undefined,
         isReviewsVisible: formData.isReviewsVisible,

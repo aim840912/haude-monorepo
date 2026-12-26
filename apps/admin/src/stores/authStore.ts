@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { queryClient } from '../lib/query-client'
 
 export interface AdminUser {
   id: string
@@ -50,6 +51,8 @@ export const useAuthStore = create<AuthState>()(
         }),
 
       logout: () => {
+        // The next person on this computer must not see the previous account's data
+        queryClient.clear()
         set({
           user: null,
           isAuthenticated: false,

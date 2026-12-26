@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { Plus, Search, Edit, Trash2, RefreshCw, Tag, Calendar, Percent, DollarSign } from 'lucide-react'
 import { discountsApi, type DiscountCode } from '../services/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import logger from '../lib/logger'
+import { useApiQuery } from '../lib/use-api'
 
 interface DiscountFormData {
   code: string
@@ -33,9 +34,11 @@ const defaultFormData: DiscountFormData = {
 }
 
 export function DiscountsPage() {
-  const [discounts, setDiscounts] = useState<DiscountCode[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data: discounts = [], isLoading, error, refetch } = useApiQuery({
+    queryKey: ['discounts'],
+    load: discountsApi.getAll,
+    errorText: '無法載入折扣碼資料',
+  })
   const [searchQuery, setSearchQuery] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingDiscount, setEditingDiscount] = useState<DiscountCode | null>(null)
@@ -43,24 +46,6 @@ export function DiscountsPage() {
   const [formData, setFormData] = useState<DiscountFormData>(defaultFormData)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  const fetchDiscounts = useCallback(async () => {
-    try {
-      setIsLoading(true)
-      setError(null)
-      const { data } = await discountsApi.getAll()
-      setDiscounts(data)
-    } catch (err) {
-      logger.error('取得折扣碼失敗', { error: err })
-      setError('無法載入折扣碼資料')
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchDiscounts()
-  }, [fetchDiscounts])
 
   // 過濾折扣碼
   const filteredDiscounts = discounts.filter((d) =>
@@ -122,7 +107,7 @@ export function DiscountsPage() {
       }
 
       setIsModalOpen(false)
-      fetchDiscounts()
+      void refetch()
     } catch (err) {
       logger.error('儲存折扣碼失敗', { error: err })
       alert('儲存失敗，請稍後再試')
@@ -139,7 +124,7 @@ export function DiscountsPage() {
     try {
       await discountsApi.delete(deletingDiscount.id)
       setDeletingDiscount(null)
-      fetchDiscounts()
+      void refetch()
     } catch (err) {
       logger.error('刪除折扣碼失敗', { error: err })
       alert('刪除失敗，請稍後再試')
@@ -175,7 +160,7 @@ export function DiscountsPage() {
       <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
         <p className="text-red-600 mb-4">{error}</p>
         <button
-          onClick={fetchDiscounts}
+          onClick={refetch}
           className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
         >
           <RefreshCw className="w-4 h-4" />
@@ -191,7 +176,7 @@ export function DiscountsPage() {
         <h1 className="text-2xl font-bold text-gray-900">折扣碼管理</h1>
         <div className="flex items-center gap-2">
           <button
-            onClick={fetchDiscounts}
+            onClick={refetch}
             className="p-2 text-gray-600 hover:text-green-600 hover:bg-gray-100 rounded-lg"
             title="重新整理"
           >

@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { isAxiosError } from 'axios'
 import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, Star, Trash2 } from 'lucide-react'
 import { reviewsApi, type AdminReview } from '../services/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useToast } from '../components/ui/Toast'
 import logger from '../lib/logger'
+import { useApiQuery } from '../lib/use-api'
 
 const PAGE_SIZE = 20
 
@@ -38,44 +39,23 @@ function Stars({ rating }: { rating: number }) {
 
 export function ReviewsPage() {
   const { success, error: showError } = useToast()
-  const [reviews, setReviews] = useState<AdminReview[]>([])
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [filter, setFilter] = useState<Filter>('all')
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const { data, isFetching, isPlaceholderData, error: loadError, refetch } = useApiQuery({
+    queryKey: ['reviews', filter, page],
+    load: () =>
+      reviewsApi.getAll({ limit: PAGE_SIZE, offset: page * PAGE_SIZE, isApproved: FILTER_PARAM[filter] }),
+    errorText: '無法載入評論資料',
+    keepPrevious: true,
+  })
+  const reviews = data?.reviews ?? []
+  const total = data?.total ?? 0
+  // 刪除或隱藏後，最後一頁可能整頁空掉 → 退回新的最後一頁
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1)
+  if (data && !isPlaceholderData && page > lastPage) setPage(lastPage)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<AdminReview | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  const fetchReviews = useCallback(async () => {
-    try {
-      setIsLoading(true)
-      setLoadError(null)
-      const { data } = await reviewsApi.getAll({
-        limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
-        isApproved: FILTER_PARAM[filter],
-      })
-      // 刪除或隱藏後，最後一頁可能整頁空掉 → 退回新的最後一頁
-      const lastPage = Math.max(0, Math.ceil(data.total / PAGE_SIZE) - 1)
-      if (page > lastPage) {
-        setPage(lastPage)
-        return
-      }
-      setReviews(data.reviews)
-      setTotal(data.total)
-    } catch (err) {
-      logger.error('取得評論失敗', { error: err })
-      setLoadError('無法載入評論資料')
-    } finally {
-      setIsLoading(false)
-    }
-  }, [page, filter])
-
-  useEffect(() => {
-    fetchReviews()
-  }, [fetchReviews])
 
   const changeFilter = (next: Filter) => {
     setFilter(next)
@@ -87,7 +67,7 @@ export function ReviewsPage() {
     try {
       await reviewsApi.setApproved(review.id, !review.isApproved)
       success(review.isApproved ? '已從前台隱藏' : '已重新公開')
-      fetchReviews()
+      void refetch()
     } catch (err) {
       logger.error('更新評論狀態失敗', { error: err })
       showError('更新失敗', '請稍後再試')
@@ -103,7 +83,7 @@ export function ReviewsPage() {
       await reviewsApi.delete(deleting.id)
       success('評論已刪除')
       setDeleting(null)
-      fetchReviews()
+      void refetch()
     } catch (err) {
       logger.error('刪除評論失敗', { error: err })
       const forbidden = isAxiosError(err) && err.response?.status === 403
@@ -126,7 +106,7 @@ export function ReviewsPage() {
         </div>
         <button
           type="button"
-          onClick={fetchReviews}
+          onClick={refetch}
           className="p-2 text-gray-600 hover:text-green-600 hover:bg-gray-100 rounded-lg"
           aria-label="重新整理"
           title="重新整理"
@@ -152,7 +132,7 @@ export function ReviewsPage() {
       </div>
 
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        {isLoading ? (
+        {isFetching ? (
           <div className="flex items-center justify-center h-48">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
           </div>
@@ -161,7 +141,7 @@ export function ReviewsPage() {
             <p className="text-red-600 mb-4">{loadError}</p>
             <button
               type="button"
-              onClick={fetchReviews}
+              onClick={refetch}
               className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
             >
               <RefreshCw className="w-4 h-4" />

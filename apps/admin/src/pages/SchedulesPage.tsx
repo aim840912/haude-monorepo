@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, Search, Edit, Trash2, RefreshCw, Calendar, MapPin, Phone } from 'lucide-react'
-import { useSchedules, Schedule } from '../hooks/useSchedules'
+import type { Schedule } from '@haude/types'
+import { useSchedules } from '../hooks/useSchedules'
 import { ScheduleEditModal } from '../components/ScheduleEditModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
@@ -9,6 +10,7 @@ const statusStyles: Record<Schedule['status'], string> = {
   upcoming: 'bg-blue-100 text-blue-800',
   ongoing: 'bg-green-100 text-green-800',
   completed: 'bg-gray-100 text-gray-800',
+  cancelled: 'bg-red-100 text-red-800',
 }
 
 // 狀態中文名稱
@@ -16,6 +18,7 @@ const statusLabels: Record<Schedule['status'], string> = {
   upcoming: '即將開始',
   ongoing: '進行中',
   completed: '已結束',
+  cancelled: '已取消',
 }
 
 export function SchedulesPage() {
@@ -136,7 +139,7 @@ export function SchedulesPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-1 text-gray-500">
                       <Calendar className="w-4 h-4" />
-                      <span>{schedule.date}</span>
+                      <span>{schedule.date.slice(0, 10)}</span>
                     </div>
                     <div className="text-sm text-gray-400">{schedule.time}</div>
                   </td>
