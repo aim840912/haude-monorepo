@@ -199,7 +199,7 @@ export function ProductEditModal({
         // Only when edited: orders may have changed the stock since this form was opened
         ...(formData.stock !== product.stock && { stock: formData.stock }),
         isActive: formData.isActive,
-        priceUnit: formData.priceUnit || undefined,
+        priceUnit: formData.priceUnit,
         isReviewsVisible: formData.isReviewsVisible,
         // 草稿模式：提交時設置 isDraft: false
         ...(isDraftMode && { isDraft: false }),

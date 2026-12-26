@@ -122,8 +122,8 @@ export function ScheduleEditModal({
         products,
         description: formData.description.trim(),
         contact: formData.contact.trim(),
-        specialOffer: formData.specialOffer.trim() || undefined,
-        weatherNote: formData.weatherNote.trim() || undefined,
+        specialOffer: formData.specialOffer.trim(),
+        weatherNote: formData.weatherNote.trim(),
       })
     } else if (!isEditMode && onCreate) {
       // 新增模式

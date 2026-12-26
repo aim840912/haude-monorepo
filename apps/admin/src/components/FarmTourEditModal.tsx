@@ -234,7 +234,7 @@ export function FarmTourEditModal({
         price: formData.price,
         maxParticipants: formData.maxParticipants,
         location: formData.location.trim(),
-        imageUrl: formData.imageUrl.trim() || undefined,
+        imageUrl: formData.imageUrl.trim(),
         type: formData.type,
         status: formData.status,
         isActive: formData.isActive,

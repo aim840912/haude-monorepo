@@ -16,6 +16,13 @@ interface LocationEditModalProps {
   onDelete?: (id: string) => Promise<boolean>  // 用於草稿取消時刪除
 }
 
+/** null when blank, undefined when it is not a valid coordinate */
+function parseCoordinate(raw: string, limit: number): number | null | undefined {
+  if (raw.trim() === '') return null
+  const value = Number(raw)
+  return Number.isFinite(value) && Math.abs(value) <= limit ? value : undefined
+}
+
 export function LocationEditModal({
   location,
   isOpen,
@@ -39,6 +46,8 @@ export function LocationEditModal({
     closedDays: '',
     parking: '',
     publicTransport: '',
+    lat: '',
+    lng: '',
     image: '',
     isMain: false,
     isActive: true,
@@ -134,6 +143,8 @@ export function LocationEditModal({
         closedDays: location.closedDays || '',
         parking: location.parking || '',
         publicTransport: location.publicTransport || '',
+        lat: location.lat || '',
+        lng: location.lng || '',
         image: location.image || '',
         isMain: location.isMain ?? false,
         isActive: location.isActive ?? true,
@@ -154,6 +165,8 @@ export function LocationEditModal({
         closedDays: '',
         parking: '',
         publicTransport: '',
+        lat: '',
+        lng: '',
         image: '',
         isMain: false,
         isActive: true,
@@ -178,6 +191,12 @@ export function LocationEditModal({
       setError('地址不能為空')
       return
     }
+    const lat = parseCoordinate(formData.lat, 90)
+    const lng = parseCoordinate(formData.lng, 180)
+    if (lat === undefined || lng === undefined || (lat === null) !== (lng === null)) {
+      setError('座標要兩個一起填，例如 23.4561 和 120.4628；不確定就都留空')
+      return
+    }
 
     // 步驟 1: 先刪除被標記的圖片
     if (pendingDeleteIds.length > 0 && location?.id) {
@@ -200,16 +219,18 @@ export function LocationEditModal({
       // 編輯模式或草稿模式：都使用 update
       success = await onUpdate(location.id, {
         name: formData.name.trim(),
-        title: formData.title.trim() || undefined,
+        title: formData.title.trim(),
         address: formData.address.trim(),
-        landmark: formData.landmark.trim() || undefined,
-        phone: formData.phone.trim() || undefined,
-        lineId: formData.lineId.trim() || undefined,
-        hours: formData.hours.trim() || undefined,
-        closedDays: formData.closedDays.trim() || undefined,
-        parking: formData.parking.trim() || undefined,
-        publicTransport: formData.publicTransport.trim() || undefined,
-        image: formData.image.trim() || undefined,
+        landmark: formData.landmark.trim(),
+        phone: formData.phone.trim(),
+        lineId: formData.lineId.trim(),
+        hours: formData.hours.trim(),
+        closedDays: formData.closedDays.trim(),
+        parking: formData.parking.trim(),
+        publicTransport: formData.publicTransport.trim(),
+        lat,
+        lng,
+        image: formData.image.trim(),
         isMain: formData.isMain,
         isActive: formData.isActive,
         // 草稿模式提交時，設置 isDraft: false 轉為正式資料
@@ -322,6 +343,47 @@ export function LocationEditModal({
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
               disabled={isLoading}
             />
+          </div>
+
+          {/* 座標 */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="location-lat" className="block text-sm font-medium text-gray-700 mb-1">
+                緯度
+              </label>
+              <input
+                id="location-lat"
+                type="text"
+                inputMode="decimal"
+                value={formData.lat}
+                onChange={(e) => {
+                  // Google Maps copies both numbers at once: "23.4561, 120.4628"
+                  const [lat, lng] = e.target.value.split(',')
+                  setFormData({ ...formData, lat: lat.trim(), ...(lng !== undefined && { lng: lng.trim() }) })
+                }}
+                placeholder="例：23.4561"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                disabled={isLoading}
+              />
+            </div>
+            <div>
+              <label htmlFor="location-lng" className="block text-sm font-medium text-gray-700 mb-1">
+                經度
+              </label>
+              <input
+                id="location-lng"
+                type="text"
+                inputMode="decimal"
+                value={formData.lng}
+                onChange={(e) => setFormData({ ...formData, lng: e.target.value })}
+                placeholder="例：120.4628"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                disabled={isLoading}
+              />
+            </div>
+            <p className="col-span-2 -mt-2 text-xs text-gray-500">
+              地圖標記和導航用的位置，改地址時要一起改。在 Google 地圖對地點按右鍵複製，貼到緯度欄會自動拆成兩欄。留空則用地址導航，地圖上不顯示標記。
+            </p>
           </div>
 
           {/* 地標 */}

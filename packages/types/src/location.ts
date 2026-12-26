@@ -54,8 +54,9 @@ export interface CreateLocationData {
   publicTransport?: string
   features?: string[]
   specialties?: string[]
-  lat?: number
-  lng?: number
+  /** null clears it */
+  lat?: number | null
+  lng?: number | null
   image?: string
   isMain?: boolean
   isActive?: boolean

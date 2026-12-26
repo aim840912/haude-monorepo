@@ -22,6 +22,18 @@ describe('describeChanges', () => {
     expect(changes).toEqual([{ field: 'price', from: 550, to: 600, hasBefore: true }])
   })
 
+  it('只是寫法不同（空值、數字字串、日期）不算修改', () => {
+    const changes = describeChanges({
+      before: { phone: '05-1', title: null, lat: '23.4791', date: '2026-07-22T00:00:00.000Z' },
+      body: { phone: '05-2', title: '', lat: 23.4791, date: '2026-07-22' },
+    })
+    expect(changes.map((change) => change.field)).toEqual(['phone'])
+  })
+
+  it('清空原本有值的欄位仍算修改', () => {
+    expect(describeChanges({ before: { landmark: '火車站旁' }, body: { landmark: '' } })).toHaveLength(1)
+  })
+
   it('沒有改前資料時，送出的欄位都列為新值', () => {
     expect(describeChanges({ body: { name: '冬茶' } })).toEqual([
       { field: 'name', from: undefined, to: '冬茶', hasBefore: false },

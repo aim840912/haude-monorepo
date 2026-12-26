@@ -69,6 +69,12 @@ const FIELD_LABELS: Record<string, string> = {
   amount: '金額',
   trackingNumber: '物流單號',
   url: '網址',
+  address: '地址',
+  phone: '電話',
+  landmark: '地標',
+  hours: '營業時間',
+  lat: '緯度',
+  lng: '經度',
 }
 
 /** 動作的中文說明；圖片相關的子路由另外標示，避免看起來像刪掉整個產品。 */
@@ -103,6 +109,16 @@ export interface FieldChange {
   hasBefore: boolean
 }
 
+const isEmpty = (value: unknown) => value === null || value === undefined || value === ''
+
+/** Forms send blanks as '', decimals as numbers and dates as YYYY-MM-DD; the stored row has null, "23.4791" and a timestamp */
+function isSameValue(before: unknown, sent: unknown): boolean {
+  if (isEmpty(before) && isEmpty(sent)) return true
+  if (typeof before === 'string' && before !== '' && typeof sent === 'number') return Number(before) === sent
+  if (typeof before === 'string' && before === `${sent}T00:00:00.000Z`) return true
+  return JSON.stringify(before) === JSON.stringify(sent)
+}
+
 /**
  * 比對「改之前」與「送出的內容」，只列出真的有變的欄位。
  * 送出的欄位不在改前資料裡（新增、舊紀錄、或像積分調整量這種不是欄位值的參數）
@@ -113,7 +129,7 @@ export function describeChanges(meta: AuditLogMeta | null): FieldChange[] {
   if (!body) return []
   const before = meta.before ?? {}
   return Object.entries(body)
-    .filter(([field, to]) => JSON.stringify(before[field]) !== JSON.stringify(to))
+    .filter(([field, to]) => !isSameValue(before[field], to))
     .map(([field, to]) => {
       // Own keys only: `in` would also see Object.prototype (constructor, toString…)
       const hasBefore = Object.prototype.hasOwnProperty.call(before, field)

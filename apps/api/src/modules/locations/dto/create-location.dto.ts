@@ -1,6 +1,7 @@
 import {
+  IsLatitude,
+  IsLongitude,
   IsString,
-  IsNumber,
   IsOptional,
   IsArray,
   IsBoolean,
@@ -56,12 +57,12 @@ export class CreateLocationDto {
   specialties?: string[];
 
   @IsOptional()
-  @IsNumber()
-  lat?: number;
+  @IsLatitude()
+  lat?: number | null;
 
   @IsOptional()
-  @IsNumber()
-  lng?: number;
+  @IsLongitude()
+  lng?: number | null;
 
   @IsOptional()
   @IsString()
