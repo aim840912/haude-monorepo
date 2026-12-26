@@ -14,7 +14,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.replace('/login?redirect=/account')
+      router.replace('/login?from=/account')
     }
   }, [isAuthenticated, router])
 

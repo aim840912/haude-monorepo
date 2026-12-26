@@ -57,7 +57,7 @@ export default function MembershipPage() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.replace('/login?redirect=/account/membership')
+      router.replace('/login?from=/account/membership')
     }
   }, [isAuthenticated, router])
 

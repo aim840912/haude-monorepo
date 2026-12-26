@@ -112,9 +112,12 @@ api.interceptors.response.use(
       // Only a 401/403 from /auth/refresh (or still 401 after the 409 wait) means the session is dead. 429 (the
       // refresh endpoint is rate-limited per IP), 5xx, network errors and Render
       // cold-start timeouts are transient: fail this request, keep the user in.
+      // Never redirect from here: public pages also make authenticated calls (the
+      // product page asks whether you may review), and a returning customer must
+      // stay on them. Pages that need a login watch isAuthenticated and redirect
+      // themselves, with the return path.
       if (sessionDead) {
         useAuthStore.getState().logout()
-        window.location.href = '/login'
       }
       return Promise.reject(error)
     } finally {

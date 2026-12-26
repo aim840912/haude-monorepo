@@ -24,7 +24,7 @@ export default function SecurityPage() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.replace('/login?redirect=/account/security')
+      router.replace('/login?from=/account/security')
       return
     }
 
