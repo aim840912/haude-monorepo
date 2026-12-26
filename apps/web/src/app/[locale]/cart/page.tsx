@@ -180,7 +180,8 @@ export default function CartPage() {
 
               <div className="space-y-3 text-sm">
                 {/* 會員等級標籤 */}
-                {isAuthenticated && (
+                {memberConfig.failed && <p className="text-xs text-amber-700">會員優惠暫時無法載入，實際金額以訂單為準</p>}
+                {isAuthenticated && !memberConfig.isLoading && !memberConfig.failed && (
                   <div
                     className={cn(
                       'flex items-center gap-2 px-3 py-2 rounded-lg',

@@ -34,6 +34,7 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
   } = useCheckoutStore()
   const { isAuthenticated } = useAuthStore()
   const memberConfig = useMemberBenefits()
+  const hasLevel = isAuthenticated && !memberConfig.isLoading && !memberConfig.failed
 
   const [inputCode, setInputCode] = useState('')
   const [error, setError] = useState('')
@@ -184,7 +185,7 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
       </div>
 
       {/* 會員等級標籤 */}
-      {isAuthenticated && (
+      {hasLevel && (
         <div className="border-t pt-4 mb-4">
           <div
             className={cn(
@@ -222,7 +223,8 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
             {hasFreeShipping ? '金卡免運' : memberConfig.isLoading ? '計算中…' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
           </span>
         </div>
-        {discountAmount > 0 && (
+        {memberConfig.failed && <p className="text-xs text-amber-700">會員優惠暫時無法載入，實際金額以訂單為準</p>}
+        {!memberConfig.isLoading && discountAmount > 0 && (
           <div className="flex justify-between text-sm text-green-600">
             <span>
               {discountSource === 'member'
@@ -239,7 +241,7 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
       </div>
 
       {/* 積分預覽 */}
-      {isAuthenticated && (
+      {hasLevel && (
         <div className="mt-4 bg-purple-50 rounded-lg p-3 flex items-center gap-3">
           <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
             <Gift className="w-4 h-4 text-purple-600" />
@@ -261,10 +263,10 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
       {/* 提交按鈕 */}
       <button
         type="submit"
-        disabled={isSubmitting}
+        disabled={isSubmitting || memberConfig.isLoading}
         className={cn(
           'w-full mt-6 py-3 rounded-lg font-medium transition-colors flex items-center justify-center gap-2',
-          isSubmitting
+          isSubmitting || memberConfig.isLoading
             ? 'bg-gray-400 text-gray-200 cursor-not-allowed'
             : 'bg-[#1b5e20] text-white hover:bg-[#2e7d32]'
         )}

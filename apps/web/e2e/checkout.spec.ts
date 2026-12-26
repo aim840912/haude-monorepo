@@ -98,6 +98,24 @@ test.describe('結帳流程', () => {
     await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 425')
   })
 
+  test('會員等級還沒讀到時，不顯示金額也不能送出', async ({ page }) => {
+    await openCheckout(page, [CART_ITEM])
+    await page.route('**/members/me/level', () => {}) // never answers
+    await page.reload()
+
+    await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('計算中')
+    await expect(page.getByRole('button', { name: '確認訂單' })).toBeDisabled()
+  })
+
+  test('會員等級讀取失敗時明白告知，仍可下單', async ({ page }) => {
+    await openCheckout(page, [CART_ITEM])
+    await page.route('**/members/me/level', (route) => route.abort())
+    await page.reload()
+
+    await expect(page.getByText(/會員優惠暫時無法載入/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '確認訂單' })).toBeEnabled()
+  })
+
   test('付款方式只開放電話確認訂單', async ({ page }) => {
     await openCheckout(page, [CART_ITEM])
 
