@@ -146,16 +146,34 @@ describe('訂單取消與補庫存', () => {
   });
 
   describe('付款逾期取消', () => {
-    const expiredAt = new Date('2020-01-01T00:00:00.000Z');
+    const HOUR = 60 * 60 * 1000;
+    const pendingOrder = (overrides = {}) => ({
+      id: 'order-1',
+      orderNumber: 'ORD-1',
+      createdAt: new Date('2020-01-01T00:00:00.000Z'),
+      status: 'pending',
+      paymentStatus: 'pending',
+      paymentMethod: 'STORE_CONTACT' as string | null,
+      items,
+      ...overrides,
+    });
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR);
+
+    it.each([
+      ['電話確認的訂單隔了週末（71 小時）仍保留', 'STORE_CONTACT', 71, false],
+      ['電話確認的訂單超過 3 天才取消', 'STORE_CONTACT', 73, true],
+      ['其他付款方式沒付款，24 小時後取消', 'CREDIT', 25, true],
+    ])('%s', async (_name, paymentMethod, hours, expected) => {
+      const order = pendingOrder({ paymentMethod, createdAt: hoursAgo(hours) });
+
+      expect(await expiryService.checkAndExpireOrder(order, null)).toBe(
+        expected,
+      );
+    });
 
     it('逾期時取消並補回庫存', async () => {
       const result = await expiryService.checkAndExpireOrder(
-        'order-1',
-        'ORD-1',
-        expiredAt,
-        'pending',
-        'pending',
-        items,
+        pendingOrder(),
         null,
       );
 
@@ -164,15 +182,7 @@ describe('訂單取消與補庫存', () => {
     });
 
     it('逾期取消後通知後台', async () => {
-      await expiryService.checkAndExpireOrder(
-        'order-1',
-        'ORD-1',
-        expiredAt,
-        'pending',
-        'pending',
-        items,
-        null,
-      );
+      await expiryService.checkAndExpireOrder(pendingOrder(), null);
       await flush();
 
       expect(
@@ -188,12 +198,7 @@ describe('訂單取消與補庫存', () => {
       mockPrisma.order.updateMany.mockResolvedValue({ count: 0 });
 
       const result = await expiryService.checkAndExpireOrder(
-        'order-1',
-        'ORD-1',
-        expiredAt,
-        'pending',
-        'pending',
-        items,
+        pendingOrder(),
         null,
       );
 

@@ -41,12 +41,7 @@ export class QueryUserOrdersService {
       if (order.status === 'pending' && order.paymentStatus === 'pending') {
         const payment = order.payments[0] ?? null;
         const expired = await this.orderExpiryService.checkAndExpireOrder(
-          order.id,
-          order.orderNumber,
-          order.createdAt,
-          order.status,
-          order.paymentStatus,
-          order.items,
+          order,
           payment
             ? { ...payment, createdAt: payment.createdAt ?? order.createdAt }
             : null,
@@ -104,12 +99,7 @@ export class QueryUserOrdersService {
     if (order.status === 'pending' && order.paymentStatus === 'pending') {
       const latestPayment = order.payments?.[0] ?? null;
       const expired = await this.orderExpiryService.checkAndExpireOrder(
-        order.id,
-        order.orderNumber,
-        order.createdAt,
-        order.status,
-        order.paymentStatus,
-        order.items,
+        order,
         latestPayment,
       );
       if (expired) {

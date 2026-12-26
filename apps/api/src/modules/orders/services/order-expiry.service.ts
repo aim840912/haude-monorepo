@@ -15,7 +15,8 @@ import { NotificationsService } from '../../notifications/notifications.service'
  * - ATM：Payment.expireDate 或 createdAt + 3 天
  * - CVS：Payment.expireDate 或 createdAt + 7 天
  * - CREDIT：Payment.createdAt + 30 分鐘
- * - 無付款記錄：Order.createdAt + 24 小時
+ * - 電話確認（STORE_CONTACT）：Order.createdAt + 3 天，店家假日不一定處理訂單
+ * - 其他無付款記錄：Order.createdAt + 24 小時
  */
 @Injectable()
 export class OrderExpiryService {
@@ -26,6 +27,7 @@ export class OrderExpiryService {
     ATM: 3 * 24 * 60 * 60 * 1000, // 3 天
     CVS: 7 * 24 * 60 * 60 * 1000, // 7 天
     CREDIT: 30 * 60 * 1000, // 30 分鐘
+    STORE_CONTACT: 3 * 24 * 60 * 60 * 1000, // 3 天（等店家致電確認）
     DEFAULT: 24 * 60 * 60 * 1000, // 24 小時（無付款記錄）
   } as const;
 
@@ -58,7 +60,7 @@ export class OrderExpiryService {
     for (const order of pendingOrders) {
       const payment = order.payments[0] ?? null;
 
-      if (this.isExpired(order.createdAt, payment)) {
+      if (this.isExpired(order, payment)) {
         try {
           if (await this.expireOrder(order, order.items, payment?.id)) {
             expiredCount++;
@@ -82,12 +84,15 @@ export class OrderExpiryService {
    * @returns true 表示訂單已被標記為過期
    */
   async checkAndExpireOrder(
-    orderId: string,
-    orderNumber: string,
-    orderCreatedAt: Date,
-    orderStatus: string,
-    paymentStatus: string,
-    items: Array<{ productId: string; quantity: number }>,
+    order: {
+      id: string;
+      orderNumber: string;
+      createdAt: Date;
+      status: string;
+      paymentStatus: string;
+      paymentMethod: string | null;
+      items: Array<{ productId: string; quantity: number }>;
+    },
     payment?: {
       id: string;
       status: string;
@@ -97,7 +102,7 @@ export class OrderExpiryService {
     } | null,
   ): Promise<boolean> {
     // 只處理 pending 訂單
-    if (orderStatus !== 'pending' || paymentStatus !== 'pending') {
+    if (order.status !== 'pending' || order.paymentStatus !== 'pending') {
       return false;
     }
 
@@ -105,18 +110,14 @@ export class OrderExpiryService {
     const pendingPayment =
       payment && payment.status === 'pending' ? payment : null;
 
-    if (!this.isExpired(orderCreatedAt, pendingPayment)) {
+    if (!this.isExpired(order, pendingPayment)) {
       return false;
     }
 
     try {
-      return await this.expireOrder(
-        { id: orderId, orderNumber },
-        items,
-        pendingPayment?.id,
-      );
+      return await this.expireOrder(order, order.items, pendingPayment?.id);
     } catch (error) {
-      this.logger.error(`懶檢查取消訂單失敗 [${orderId}]: ${error}`);
+      this.logger.error(`懶檢查取消訂單失敗 [${order.id}]: ${error}`);
       return false;
     }
   }
@@ -125,7 +126,7 @@ export class OrderExpiryService {
    * 判斷是否已超過期限
    */
   private isExpired(
-    orderCreatedAt: Date,
+    order: { createdAt: Date; paymentMethod: string | null },
     payment: {
       paymentType: string;
       expireDate?: Date | null;
@@ -135,10 +136,11 @@ export class OrderExpiryService {
     const now = Date.now();
 
     if (!payment) {
-      // 無付款記錄：以訂單建立時間 + 24 小時判定
-      return (
-        now > orderCreatedAt.getTime() + OrderExpiryService.EXPIRY_MS.DEFAULT
-      );
+      // 無付款記錄：以訂單建立時間起算
+      const { STORE_CONTACT, DEFAULT } = OrderExpiryService.EXPIRY_MS;
+      const limit =
+        order.paymentMethod === 'STORE_CONTACT' ? STORE_CONTACT : DEFAULT;
+      return now > order.createdAt.getTime() + limit;
     }
 
     // 優先使用 ECPay 回傳的 expireDate（ATM/CVS 取號後會設定）
