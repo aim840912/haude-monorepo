@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SupabaseService } from '@/common/supabase';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   CreateFarmTourDto,
   UpdateFarmTourDto,
@@ -28,6 +29,7 @@ export class FarmToursService {
   constructor(
     private prisma: PrismaService,
     private supabase: SupabaseService,
+    private notifications: NotificationsService,
   ) {}
 
   // ========================================
@@ -231,7 +233,7 @@ export class FarmToursService {
     // so increment first (this locks the row) and compare against the row's own
     // current maxParticipants — not the value read earlier, which an admin may have
     // lowered meanwhile. Throwing rolls the increment back.
-    return this.prisma.$transaction(async (tx) => {
+    const booking = await this.prisma.$transaction(async (tx) => {
       const seats = await tx.farmTour.update({
         where: { id: dto.tourId },
         data: { currentParticipants: { increment: dto.participants } },
@@ -252,6 +254,25 @@ export class FarmToursService {
         },
       });
     });
+
+    // The admin bell is how staff learn about bookings. After the commit and
+    // fire-and-forget: never blocks or fails the booking.
+    this.notifications
+      .createNewBookingNotification({
+        bookingId: booking.id,
+        tourId: tour.id,
+        tourName: tour.name,
+        tourDate: tour.date.toISOString().slice(0, 10),
+        contactName: dto.contactName,
+        participants: dto.participants,
+      })
+      .catch((err: Error) => {
+        this.logger.warn(
+          `New booking notification failed for ${booking.id}: ${err.message}`,
+        );
+      });
+
+    return booking;
   }
 
   /**

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FarmToursService } from './farm-tours.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SupabaseService } from '@/common/supabase';
+import { NotificationsService } from '../notifications/notifications.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { FarmTourStatus } from '@prisma/client';
 import {
@@ -59,6 +60,10 @@ describe('FarmToursService', () => {
     deleteFile: jest.fn(),
   };
 
+  const mockNotifications = {
+    createNewBookingNotification: jest.fn().mockResolvedValue({}),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -71,6 +76,7 @@ describe('FarmToursService', () => {
           provide: SupabaseService,
           useValue: mockSupabaseService,
         },
+        { provide: NotificationsService, useValue: mockNotifications },
       ],
     }).compile();
 
@@ -313,6 +319,67 @@ describe('FarmToursService', () => {
         where: { id: 'tour-123' },
         data: { currentParticipants: { increment: 2 } },
         select: { currentParticipants: true, maxParticipants: true },
+      });
+    });
+
+    describe('後台通知', () => {
+      const tour = {
+        ...openTour,
+        name: '採茶體驗',
+        date: new Date('2099-01-01'),
+      };
+
+      beforeEach(() => {
+        mockNotifications.createNewBookingNotification.mockClear();
+        mockPrismaService.farmTour.findUnique.mockResolvedValue(tour);
+        runInteractiveTransaction();
+        mockPrismaService.farmTour.update.mockResolvedValue({
+          currentParticipants: 7,
+          maxParticipants: 20,
+        });
+        mockPrismaService.farmTourBooking.create.mockResolvedValue({
+          id: 'booking-new',
+          ...bookingDto,
+        });
+      });
+
+      it('預約成功後通知後台', async () => {
+        await service.createBooking(userId, bookingDto);
+
+        expect(
+          mockNotifications.createNewBookingNotification,
+        ).toHaveBeenCalledWith({
+          bookingId: 'booking-new',
+          tourId: 'tour-123',
+          tourName: '採茶體驗',
+          tourDate: '2099-01-01',
+          contactName: '王小明',
+          participants: 2,
+        });
+      });
+
+      it('通知失敗不影響預約', async () => {
+        mockNotifications.createNewBookingNotification.mockRejectedValueOnce(
+          new Error('db down'),
+        );
+
+        await expect(
+          service.createBooking(userId, bookingDto),
+        ).resolves.toHaveProperty('id', 'booking-new');
+      });
+
+      it('名額被搶走時不通知', async () => {
+        mockPrismaService.farmTour.update.mockResolvedValue({
+          currentParticipants: 21,
+          maxParticipants: 20,
+        });
+
+        await expect(service.createBooking(userId, bookingDto)).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(
+          mockNotifications.createNewBookingNotification,
+        ).not.toHaveBeenCalled();
       });
     });
 

@@ -262,6 +262,28 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('createNewBookingNotification', () => {
+    it('訊息寫出活動、日期、聯絡人與人數', async () => {
+      await service.createNewBookingNotification({
+        bookingId: 'booking-1',
+        tourId: 'tour-1',
+        tourName: '採茶體驗',
+        tourDate: '2027-03-20',
+        contactName: '王小明',
+        participants: 2,
+      });
+
+      expect(mockPrismaService.notification.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          type: NotificationType.SYSTEM,
+          title: '新導覽預約',
+          message: '王小明預約了 2027-03-20「採茶體驗」，共 2 人',
+          data: { bookingId: 'booking-1', tourId: 'tour-1' },
+        }),
+      });
+    });
+  });
+
   describe('createOrderCancelledNotification', () => {
     it('應建立訂單取消通知（含原因）', async () => {
       mockPrismaService.notification.create.mockResolvedValue({

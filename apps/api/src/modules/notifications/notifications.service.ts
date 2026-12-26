@@ -146,6 +146,26 @@ export class NotificationsService {
   }
 
   /**
+   * 建立導覽預約通知
+   */
+  async createNewBookingNotification(booking: {
+    bookingId: string;
+    tourId: string;
+    tourName: string;
+    tourDate: string;
+    contactName: string;
+    participants: number;
+  }) {
+    return this.create({
+      // SYSTEM rather than a type of its own, which would need a DB enum migration
+      type: NotificationType.SYSTEM,
+      title: '新導覽預約',
+      message: `${booking.contactName}預約了 ${booking.tourDate}「${booking.tourName}」，共 ${booking.participants} 人`,
+      data: { bookingId: booking.bookingId, tourId: booking.tourId },
+    });
+  }
+
+  /**
    * 建立訂單取消通知
    */
   async createOrderCancelledNotification(order: {
