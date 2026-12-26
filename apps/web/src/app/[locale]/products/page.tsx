@@ -1,14 +1,12 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import { ProductGrid } from '@/components/features/products/ProductGrid'
 import { ProductFilter } from '@/components/features/products/ProductFilter'
 import { FeaturedProductCard } from '@/components/features/products/FeaturedProductCard'
 import { Breadcrumb } from '@/components/ui/navigation'
 import { LoadingSpinner } from '@/components/ui/loading/LoadingSpinner'
 import { useProducts, useCategories } from '@/hooks/useProducts'
-import type { Product } from '@haude/types'
 
 /**
  * Products showcase page — brand-focused layout.
@@ -17,7 +15,6 @@ import type { Product } from '@haude/types'
  * Category-only filtering, no search or sort.
  */
 export default function ProductsPage() {
-  const router = useRouter()
   const { products, isLoading, error } = useProducts()
   const { categories } = useCategories()
 
@@ -28,10 +25,6 @@ export default function ProductsPage() {
     if (!selectedCategory) return products
     return products.filter((product) => product.category === selectedCategory)
   }, [products, selectedCategory])
-
-  const handleProductClick = (product: Product) => {
-    router.push(`/products/${product.id}`)
-  }
 
   // Loading state
   if (isLoading) {
@@ -108,7 +101,6 @@ export default function ProductsPage() {
             <section className="mb-10">
               <FeaturedProductCard
                 product={filteredProducts[0]}
-                onProductClick={handleProductClick}
               />
             </section>
 
@@ -116,7 +108,6 @@ export default function ProductsPage() {
             <section>
               <ProductGrid
                 products={filteredProducts.slice(1)}
-                onProductClick={handleProductClick}
               />
             </section>
           </>
@@ -125,7 +116,6 @@ export default function ProductsPage() {
           <section>
             <ProductGrid
               products={filteredProducts}
-              onProductClick={handleProductClick}
             />
           </section>
         ) : null}

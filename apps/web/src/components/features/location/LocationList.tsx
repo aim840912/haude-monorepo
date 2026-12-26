@@ -5,14 +5,12 @@ import { LocationCard } from './LocationCard'
 interface LocationListProps {
   /** 自訂類名 */
   className?: string
-  /** 點擊地點時的回調 */
-  onLocationClick?: (locationId: string) => void
 }
 
 /**
  * 地點列表元件
  */
-export function LocationList({ className, onLocationClick }: LocationListProps) {
+export function LocationList({ className }: LocationListProps) {
   const { locations, isLoading, error, refetch } = useLocations()
 
   if (isLoading) {
@@ -49,11 +47,7 @@ export function LocationList({ className, onLocationClick }: LocationListProps) 
     <div className={className}>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {locations.map((location) => (
-          <LocationCard
-            key={location.id}
-            location={location}
-            onClick={onLocationClick ? () => onLocationClick(location.id) : undefined}
-          />
+          <LocationCard key={location.id} location={location} />
         ))}
       </div>
     </div>

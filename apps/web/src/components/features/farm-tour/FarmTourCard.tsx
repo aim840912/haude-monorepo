@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import Image from 'next/image'
 import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CardLink } from '@/components/ui/navigation/CardLink'
 import { getEventStatus } from '@haude/client/event-status'
 import { formatTourDate } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
@@ -10,14 +10,12 @@ import type { FarmTour } from '@haude/types'
 interface FarmTourCardProps {
   tour: FarmTour
   className?: string
-  /** 點擊卡片時的回調 */
-  onClick?: () => void
 }
 
 /**
  * 農場體驗卡片元件
  */
-export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
+export function FarmTourCard({ tour, className }: FarmTourCardProps) {
   const availableSpots = tour.maxParticipants - tour.currentParticipants
   const isFull = availableSpots <= 0
   const status = getEventStatus(tour)
@@ -45,14 +43,14 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
   }
 
   const cardClassName = cn(
-    'group block bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl',
+    'group relative bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl',
     'border border-gray-200 transition-[box-shadow,transform] duration-300',
-    'hover:-translate-y-1 cursor-pointer',
+    'hover:-translate-y-1',
     className
   )
 
-  const cardContent = (
-    <>
+  return (
+    <div className={cardClassName}>
       {/* 圖片區域 */}
       <div className="relative aspect-video bg-gray-100 overflow-hidden">
         <Image
@@ -81,7 +79,7 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
       {/* 內容區域 */}
       <div className="p-5">
         <h3 className="text-lg font-bold text-gray-900 mb-2 group-hover:text-green-700 transition-colors">
-          {tour.name}
+          <CardLink href={`/farm-tours/${tour.id}`}>{tour.name}</CardLink>
         </h3>
 
         <p className="text-sm text-gray-600 line-clamp-2 mb-4">{tour.description}</p>
@@ -142,27 +140,6 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
           </div>
         )}
       </div>
-    </>
-  )
-
-  // 如果有 onClick，使用 div，否則使用 Link
-  if (onClick) {
-    return (
-      <div
-        className={cardClassName}
-        onClick={onClick}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => e.key === 'Enter' && onClick()}
-      >
-        {cardContent}
-      </div>
-    )
-  }
-
-  return (
-    <Link href={`/farm-tours/${tour.id}`} className={cardClassName}>
-      {cardContent}
-    </Link>
+    </div>
   )
 }

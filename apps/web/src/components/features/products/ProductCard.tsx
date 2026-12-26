@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { Star, Heart, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CardLink } from '@/components/ui/navigation/CardLink'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { Product } from '@haude/types'
 
@@ -10,8 +11,6 @@ interface ProductCardProps {
   product: Product
   /** 是否為感興趣的產品 */
   isInterested?: boolean
-  /** 產品點擊事件 */
-  onProductClick?: (product: Product) => void
   /** 興趣切換事件 */
   onToggleInterest?: (productId: string) => void
 }
@@ -29,7 +28,6 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   isInterested = false,
-  onProductClick,
   onToggleInterest,
 }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false)
@@ -48,20 +46,11 @@ export function ProductCard({
       ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
       : 0
 
-  const handleClick = () => {
-    onProductClick?.(product)
-  }
-
-  const handleToggleInterest = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    onToggleInterest?.(product.id)
-  }
-
   return (
     <div
       className={cn(
         'group relative bg-card-bg',
-        'cursor-pointer overflow-hidden rounded-xl',
+        'overflow-hidden rounded-xl',
         'shadow-lg hover:shadow-xl',
         'border border-card-border',
         'transition-[box-shadow,transform] duration-300 ease-out',
@@ -69,12 +58,11 @@ export function ProductCard({
         'w-full',
         'tea-card'
       )}
-      onClick={handleClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* 產品標籤系統 */}
-      <div className="absolute top-4 left-4 z-20 space-y-2">
+      <div className="absolute top-4 left-4 z-20 space-y-2 pointer-events-none">
         {/* 促銷標籤 */}
         {discountPercent > 0 && (
           <div className="inline-flex items-center bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
@@ -94,7 +82,7 @@ export function ProductCard({
       {/* 收藏按鈕 */}
       {onToggleInterest && (
         <button
-          onClick={handleToggleInterest}
+          onClick={() => onToggleInterest(product.id)}
           className={cn(
             'absolute top-4 right-4 z-20 w-10 h-10',
             'flex items-center justify-center rounded-full',
@@ -164,7 +152,7 @@ export function ProductCard({
 
         {/* 產品名稱 */}
         <h3 className="text-base font-bold text-foreground leading-tight group-hover:text-primary-tea transition-colors duration-300 line-clamp-2">
-          {product.name}
+          <CardLink href={`/products/${product.id}`}>{product.name}</CardLink>
         </h3>
 
         {/* 產品描述 */}

@@ -171,6 +171,9 @@ const nextConfig: NextConfig = {
 
   // Tree-shake barrel exports — lucide-react has 72 import sites
   experimental: {
+    // Prefetched detail pages carry price and stock; the default keeps them for 5 minutes.
+    // Same as their 60s revalidate (app/[locale]/*/[id]/page.tsx)
+    staleTimes: { static: 60 },
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
 

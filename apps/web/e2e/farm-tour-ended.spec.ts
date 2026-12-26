@@ -20,7 +20,7 @@ test('日期已過的行程在列表顯示已結束，不能報名', async ({ pa
 
   await page.goto('/farm-tours')
 
-  const card = page.getByRole('button', { name: /過期行程/ })
+  const card = page.locator('div.group', { has: page.getByRole('link', { name: '過期行程' }) })
   await expect(card).toContainText('已結束')
   await expect(card).not.toContainText('立即報名')
 })

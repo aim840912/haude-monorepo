@@ -10,7 +10,7 @@
  */
 
 import { useState, useCallback, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { List, Map as MapIcon, Navigation, Loader2 } from 'lucide-react'
 import { LocationList } from '@/components/features/location'
 import { LocationMap } from '@/components/features/map'
@@ -22,7 +22,6 @@ import type { Location } from '@haude/types'
 type ViewMode = 'list' | 'map'
 
 export function LocationsPageClient() {
-  const router = useRouter()
   const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null)
   const { locations, isLoading } = useLocations()
@@ -36,13 +35,6 @@ export function LocationsPageClient() {
     requestLocation,
     clearLocation,
   } = useNearbyLocations(locations, { radiusKm: 20 })
-
-  const handleLocationClick = useCallback(
-    (locationId: string) => {
-      router.push(`/locations/${locationId}`)
-    },
-    [router]
-  )
 
   const handleLocationSelect = useCallback((location: Location) => {
     setSelectedLocation(location)
@@ -135,7 +127,7 @@ export function LocationsPageClient() {
 
         {/* 內容區域 */}
         {viewMode === 'list' ? (
-          <LocationList onLocationClick={handleLocationClick} />
+          <LocationList />
         ) : (
           <div className="bg-white rounded-xl shadow-sm overflow-hidden">
             {/* 地圖視圖 */}
@@ -171,13 +163,13 @@ export function LocationsPageClient() {
                       </p>
                     )}
                   </div>
-                  <button
-                    onClick={() => handleLocationClick(selectedLocation.id)}
+                  <Link
+                    href={`/locations/${selectedLocation.id}`}
                     className="px-4 py-2 bg-[#1b5e20] text-white rounded-lg
                       hover:bg-[#2e7d32] transition-colors text-sm font-medium"
                   >
                     查看詳情
-                  </button>
+                  </Link>
                 </div>
               </div>
             )}

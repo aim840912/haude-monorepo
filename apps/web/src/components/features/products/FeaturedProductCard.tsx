@@ -4,24 +4,20 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { ArrowRight, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CardLink } from '@/components/ui/navigation/CardLink'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { Product } from '@haude/types'
 
 interface FeaturedProductCardProps {
   /** Product data */
   product: Product
-  /** Click handler */
-  onProductClick?: (product: Product) => void
 }
 
 /**
  * Featured product hero card with horizontal layout (image left, content right).
  * Mobile: vertical stack (image top, content bottom).
  */
-export function FeaturedProductCard({
-  product,
-  onProductClick,
-}: FeaturedProductCardProps) {
+export function FeaturedProductCard({ product }: FeaturedProductCardProps) {
   const [imageError, setImageError] = useState(false)
 
   const primaryImage = product.images[0]
@@ -34,10 +30,6 @@ export function FeaturedProductCard({
 
   const stock = product.stock
 
-  const handleClick = () => {
-    onProductClick?.(product)
-  }
-
   return (
     <div
       className={cn(
@@ -45,10 +37,8 @@ export function FeaturedProductCard({
         'shadow-lg hover:shadow-xl',
         'border border-card-border',
         'transition-[box-shadow,transform] duration-300',
-        'cursor-pointer',
         'tea-card'
       )}
-      onClick={handleClick}
     >
       <div className="flex flex-col md:flex-row">
         {/* Image section — 55% width on desktop, full width on mobile */}
@@ -94,7 +84,7 @@ export function FeaturedProductCard({
 
           {/* Product name */}
           <h2 className="text-2xl md:text-3xl font-bold text-foreground leading-tight mb-3 group-hover:text-primary-tea transition-colors duration-300">
-            {product.name}
+            <CardLink href={`/products/${product.id}`}>{product.name}</CardLink>
           </h2>
 
           {/* Description */}

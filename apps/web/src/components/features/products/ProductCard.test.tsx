@@ -9,10 +9,13 @@
  * - 點擊事件處理
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { ProductCard } from './ProductCard'
 import { createMockProduct, createMockProductImage } from '@/test/mocks'
+
+const prefetch = vi.hoisted(() => vi.fn())
+vi.mock('next/navigation', () => ({ useRouter: () => ({ prefetch }) }))
 
 // Mock Next.js Image 元件
 vi.mock('next/image', () => ({
@@ -196,17 +199,37 @@ describe('ProductCard', () => {
   // ========================================
 
   describe('事件處理', () => {
-    it('點擊卡片應該觸發 onProductClick', () => {
-      const product = createMockProduct()
-      const handleClick = vi.fn()
-      render(<ProductCard product={product} onProductClick={handleClick} />)
+    it('卡片是連到產品頁的連結，名稱就是產品名', () => {
+      render(<ProductCard product={createMockProduct({ id: 'prod-9', name: '冬茶' })} />)
 
-      // 找到可點擊的外層容器
-      const card = screen.getByRole('img', { name: product.name }).closest('div[class*="cursor-pointer"]')
-      fireEvent.click(card!)
+      expect(screen.getByRole('link', { name: '冬茶' })).toHaveAttribute('href', '/products/prod-9')
+    })
 
-      expect(handleClick).toHaveBeenCalledTimes(1)
-      expect(handleClick).toHaveBeenCalledWith(product)
+    describe('預先準備產品頁（API 每秒限 3 次，所有訪客共用）', () => {
+      beforeEach(() => {
+        vi.useFakeTimers()
+        render(<ProductCard product={createMockProduct({ id: 'prod-9', name: '冬茶' })} />)
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it('滑鼠停在卡片上才準備', () => {
+        fireEvent.mouseEnter(screen.getByRole('link', { name: '冬茶' }))
+        vi.advanceTimersByTime(150)
+
+        expect(prefetch).toHaveBeenCalledWith('/products/prod-9')
+      })
+
+      it('只是滑過去不準備', () => {
+        const link = screen.getByRole('link', { name: '冬茶' })
+        fireEvent.mouseEnter(link)
+        vi.advanceTimersByTime(50)
+        fireEvent.mouseLeave(link)
+        vi.advanceTimersByTime(500)
+
+        expect(prefetch).not.toHaveBeenCalled()
+      })
     })
 
     it('點擊收藏按鈕應該觸發 onToggleInterest', () => {
@@ -226,24 +249,10 @@ describe('ProductCard', () => {
       expect(handleToggle).toHaveBeenCalledWith('prod-123')
     })
 
-    it('點擊收藏按鈕不應該觸發產品點擊', () => {
-      const product = createMockProduct()
-      const handleClick = vi.fn()
-      const handleToggle = vi.fn()
-      render(
-        <ProductCard
-          product={product}
-          onProductClick={handleClick}
-          onToggleInterest={handleToggle}
-        />
-      )
+    it('收藏按鈕不在連結裡面，點它不會打開產品頁', () => {
+      render(<ProductCard product={createMockProduct()} onToggleInterest={vi.fn()} />)
 
-      const favoriteButton = screen.getByRole('button', { name: '加入收藏' })
-      fireEvent.click(favoriteButton)
-
-      // 只有 toggle 被觸發，click 不應該被觸發
-      expect(handleToggle).toHaveBeenCalledTimes(1)
-      expect(handleClick).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: '加入收藏' }).closest('a')).toBeNull()
     })
 
     it('已收藏時應該顯示「移除收藏」按鈕', () => {
@@ -314,14 +323,12 @@ describe('ProductCard', () => {
         stock: 25,
         images: [createMockProductImage({ storageUrl: 'https://example.com/gift.jpg' })],
       })
-      const handleClick = vi.fn()
       const handleToggle = vi.fn()
 
       render(
         <ProductCard
           product={product}
           isInterested={false}
-          onProductClick={handleClick}
           onToggleInterest={handleToggle}
         />
       )

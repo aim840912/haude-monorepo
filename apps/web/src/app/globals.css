@@ -221,6 +221,11 @@ body {
 }
 
 /* 首頁動畫效果 */
+.card-pending {
+  opacity: 0;
+  animation: fade-in 150ms ease-out 100ms forwards;
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;

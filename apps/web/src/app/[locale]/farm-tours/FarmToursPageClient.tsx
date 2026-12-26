@@ -5,12 +5,10 @@
  *
  * 處理所有客戶端互動邏輯：
  * - Tab 切換
- * - 路由導航
  * - 滾動效果
  */
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import {
   HeroSection,
   FarmTourList,
@@ -38,12 +36,7 @@ export function FarmToursPageClient({
   visitInfo,
   visitNotes,
 }: FarmToursPageClientProps) {
-  const router = useRouter()
   const [activeTab, setActiveTab] = useState<TabType>('activities')
-
-  const handleTourClick = (tourId: string) => {
-    router.push(`/farm-tours/${tourId}`)
-  }
 
   const scrollToContent = () => {
     const element = document.getElementById('content-section')
@@ -106,7 +99,7 @@ export function FarmToursPageClient({
                 四季農園體驗
               </h2>
             </div>
-            <FarmTourList onTourClick={handleTourClick} />
+            <FarmTourList />
           </div>
         )}
 

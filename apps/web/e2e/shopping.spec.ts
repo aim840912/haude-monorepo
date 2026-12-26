@@ -105,8 +105,7 @@ test.describe('購物流程', () => {
     test('從產品列表進入產品詳情', async ({ page }) => {
       const [product] = await openProducts(page)
 
-      // Cards navigate through a click handler; they are not links
-      await page.getByRole('heading', { name: product.name, exact: true }).click()
+      await page.getByRole('link', { name: product.name, exact: true }).click()
 
       await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`))
 
@@ -124,6 +123,18 @@ test.describe('購物流程', () => {
         }
       }).toPass({ intervals: [3000], timeout: 40_000 })
     })
+  })
+
+  test('產品頁還在準備時，被點的卡片顯示載入中', async ({ page }) => {
+    const [product] = await openProducts(page)
+    await page.route(`**/products/${product.id}?_rsc=*`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await route.continue()
+    })
+
+    await page.getByRole('link', { name: product.name, exact: true }).click()
+
+    await expect(page.getByRole('status', { name: '載入中' })).toBeVisible({ timeout: 1000 })
   })
 
   test.describe('首頁購物入口', () => {

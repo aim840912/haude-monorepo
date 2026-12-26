@@ -1,28 +1,26 @@
 import Image from 'next/image'
 import { MapPin, Phone, Clock, Car } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CardLink } from '@/components/ui/navigation/CardLink'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { Location } from '@haude/types'
 
 interface LocationCardProps {
   location: Location
   className?: string
-  onClick?: () => void
 }
 
 /**
  * 地點卡片元件
  */
-export function LocationCard({ location, className, onClick }: LocationCardProps) {
+export function LocationCard({ location, className }: LocationCardProps) {
   return (
     <div
       className={cn(
-        'bg-white rounded-xl overflow-hidden shadow-lg border border-gray-200',
+        'relative bg-white rounded-xl overflow-hidden shadow-lg border border-gray-200',
         'transition-[box-shadow,transform] duration-300 hover:shadow-xl hover:-translate-y-1',
-        onClick && 'cursor-pointer',
         className
       )}
-      onClick={onClick}
     >
       {/* 圖片區域 */}
       <div className="relative aspect-video bg-gray-100 overflow-hidden">
@@ -46,7 +44,9 @@ export function LocationCard({ location, className, onClick }: LocationCardProps
 
       {/* 內容區域 */}
       <div className="p-5">
-        <h3 className="text-lg font-bold text-gray-900 mb-1">{location.name}</h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-1">
+          <CardLink href={`/locations/${location.id}`}>{location.name}</CardLink>
+        </h3>
         <p className="text-sm text-gray-600 mb-4">{location.title}</p>
 
         {/* 資訊列表 */}
@@ -64,7 +64,7 @@ export function LocationCard({ location, className, onClick }: LocationCardProps
           {location.phone && (
             <div className="flex items-center gap-3">
               <Phone className="w-4 h-4 text-gray-400 flex-shrink-0" />
-              <a href={`tel:${location.phone}`} className="text-green-700 hover:underline">
+              <a href={`tel:${location.phone}`} className="relative z-20 text-green-700 hover:underline">
                 {location.phone}
               </a>
             </div>

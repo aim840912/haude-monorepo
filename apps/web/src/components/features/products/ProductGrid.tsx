@@ -11,8 +11,6 @@ interface ProductGridProps {
   error?: string | null
   /** 感興趣的產品 ID 列表 */
   interestedIds?: string[]
-  /** 產品點擊事件 */
-  onProductClick?: (product: Product) => void
   /** 興趣切換事件 */
   onToggleInterest?: (productId: string) => void
   /** 空狀態文字 */
@@ -32,7 +30,6 @@ export function ProductGrid({
   isLoading = false,
   error = null,
   interestedIds = [],
-  onProductClick,
   onToggleInterest,
   emptyMessage = '目前沒有產品',
 }: ProductGridProps) {
@@ -103,7 +100,6 @@ export function ProductGrid({
           key={product.id}
           product={product}
           isInterested={interestedIds.includes(product.id)}
-          onProductClick={onProductClick}
           onToggleInterest={onToggleInterest}
         />
       ))}

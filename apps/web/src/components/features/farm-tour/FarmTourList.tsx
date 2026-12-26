@@ -7,14 +7,12 @@ interface FarmTourListProps {
   limit?: number
   /** 自訂類名 */
   className?: string
-  /** 點擊體驗項目時的回調 */
-  onTourClick?: (tourId: string) => void
 }
 
 /**
  * 農場體驗列表元件
  */
-export function FarmTourList({ limit, className, onTourClick }: FarmTourListProps) {
+export function FarmTourList({ limit, className }: FarmTourListProps) {
   const { tours, isLoading, error, refetch } = useFarmTours()
 
   const displayTours = limit ? tours.slice(0, limit) : tours
@@ -53,11 +51,7 @@ export function FarmTourList({ limit, className, onTourClick }: FarmTourListProp
     <div className={className}>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {displayTours.map((tour) => (
-          <FarmTourCard
-            key={tour.id}
-            tour={tour}
-            onClick={onTourClick ? () => onTourClick(tour.id) : undefined}
-          />
+          <FarmTourCard key={tour.id} tour={tour} />
         ))}
       </div>
     </div>
