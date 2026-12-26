@@ -3,7 +3,7 @@ import { isAxiosError } from 'axios'
 import { ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, Star, Trash2 } from 'lucide-react'
 import { reviewsApi, type AdminReview } from '../services/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { useToast } from '../components/ui/Toast'
+import { useToast } from '@haude/client/toast'
 import logger from '../lib/logger'
 import { useApiQuery } from '../lib/use-api'
 

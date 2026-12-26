@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Power, Clock, MessageSquare, Users, AlertTriangle, CheckCircle } from 'lucide-react'
 import { api } from '@/services/api/client'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@haude/client/toast'
 import type { MaintenanceStatus, UpdateMaintenanceData } from '@haude/types'
 import logger from '../../lib/logger'
 

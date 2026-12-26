@@ -50,7 +50,7 @@ vi.mock('@/hooks/useModalAnimation', () => ({
 }))
 
 // Mock useToast hook
-vi.mock('@/components/ui/Toast', () => ({
+vi.mock('@haude/client/toast', () => ({
   useToast: () => ({
     success: vi.fn(),
     error: vi.fn(),

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { X, Info, AlertTriangle, AlertCircle, Wrench, ExternalLink } from 'lucide-react'
-import { useSystemStore, getVisibleBanners } from '@/stores/systemStore'
+import { useSystemStore, getVisibleBanners } from '@haude/client/system-status'
 import type { SystemBannerType } from '@haude/types'
 
 const bannerStyles: Record<

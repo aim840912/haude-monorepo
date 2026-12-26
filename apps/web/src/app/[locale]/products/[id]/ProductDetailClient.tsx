@@ -6,7 +6,7 @@ import { ArrowLeft, Share2, ShoppingCart, Truck, Shield, RefreshCw, Loader2 } fr
 import { useState } from 'react'
 import { useCartStore } from '@/stores/cartStore'
 import { isAuthenticated, useAuthStore } from '@/stores/authStore'
-import { useToast } from '@/components/ui/feedback/toast'
+import { useToast } from '@haude/client/toast'
 import { ImageCarousel } from '@/components/ui/ImageCarousel'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import { cn } from '@/lib/utils'

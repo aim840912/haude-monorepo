@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useOrder, useCancelOrder } from '@/hooks/useOrders'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
-import { useToast } from '@/components/ui/feedback/toast'
+import { useToast } from '@haude/client/toast'
 import { LoadingSpinner } from '@/components/ui/loading/LoadingSpinner'
 import { PaymentButton, PaymentStatusBadge } from '@/components/features/payment'
 import { cn } from '@/lib/utils'

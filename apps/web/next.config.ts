@@ -163,6 +163,9 @@ const nextConfig: NextConfig = {
   // Disabled locally to avoid Windows symlink EPERM errors.
   output: process.env.VERCEL ? 'standalone' : undefined,
 
+  // Shared browser code is published as TypeScript source
+  transpilePackages: ['@haude/client'],
+
   // Remove X-Powered-By response header
   poweredByHeader: false,
 

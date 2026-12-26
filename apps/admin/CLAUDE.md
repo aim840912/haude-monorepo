@@ -139,8 +139,13 @@ VITE_API_BASE_URL=http://localhost:3001
 
 ### 自訂 Hooks
 
-照 `hooks/useProducts.ts` 的寫法：呼叫 `services/api` 匯出的模組 API（如 `productsApi`），
-型別從 `@haude/types` 匯入，錯誤記錄用 `lib/logger`。
+讀寫 API 一律用 `lib/use-api.ts` 的 `useApiQuery`／`useApiMutation`（底層是 TanStack Query），照 `hooks/useSchedules.ts` 的寫法。
+⛔ 不要再用 `useState` + `useEffect` 自己抓資料。型別從 `@haude/types` 匯入。
+
+- 儲存後要更新的列表寫在 `refresh`；`submit()` 不丟例外，回傳 `{ ok, data | error }`，`error` 是可以直接顯示的中文原因
+- 儲存失敗**不**重新讀取列表：列表若也失敗，整頁錯誤會蓋掉編輯視窗和輸入內容
+- 離開頁面就丟掉快取（`gcTime: 0`，見 `lib/query-client.ts`）：編輯視窗會把整列資料送回去，用舊資料開啟會蓋掉新的
+- 搜尋框要先用 `useDebouncedValue` 再放進 `queryKey`：API 每個路由每秒只收 3 次
 
 ## 品質標準
 

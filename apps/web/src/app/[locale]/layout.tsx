@@ -22,7 +22,7 @@ const notoSerifTC = Noto_Serif_TC({
   variable: '--font-noto-serif-tc',
   display: 'swap',
 })
-import { ToastProvider } from '@/components/ui/feedback/toast'
+import { ToastProvider } from '@haude/client/toast'
 import { Header } from '@/components/layouts/common/Header'
 import { MainShell } from '@/components/layouts/common/MainShell'
 import { Footer } from '@/components/layouts/common/Footer'

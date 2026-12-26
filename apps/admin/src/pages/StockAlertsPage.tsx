@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { productsApi, stockAlertsApi } from '../services/api'
-import { useToast } from '../components/ui/Toast'
+import { useToast } from '@haude/client/toast'
 import logger from '../lib/logger'
 import { useApiQuery } from '../lib/use-api'
 

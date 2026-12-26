@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source '../../../../packages/client/src';
 
 /* 啟用 class-based 深色模式 (Tailwind v4 語法) */
 @custom-variant dark (&:where(.dark, .dark *));

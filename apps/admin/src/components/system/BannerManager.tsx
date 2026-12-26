@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Trash2, Info, AlertTriangle, AlertCircle, Wrench, ExternalLink } from 'lucide-react'
 import { api } from '@/services/api/client'
-import { useToast } from '@/components/ui/Toast'
+import { useToast } from '@haude/client/toast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import type { SystemBanner, SystemBannerType, CreateSystemBannerData } from '@haude/types'
 import { useApiQuery } from '../../lib/use-api'

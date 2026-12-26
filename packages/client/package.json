@@ -1,0 +1,26 @@
+{
+  "name": "@haude/client",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Browser code shared by apps/web and apps/admin. Ships TypeScript source; each app compiles it.",
+  "exports": {
+    "./session-refresh": "./src/session-refresh.ts",
+    "./system-status": "./src/system-status.ts",
+    "./toast": "./src/toast.tsx"
+  },
+  "scripts": {
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@haude/types": "workspace:*"
+  },
+  "peerDependencies": {
+    "axios": "^1.21.1",
+    "react": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "~5.9.3"
+  }
+}

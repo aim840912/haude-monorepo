@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Share2, ShoppingCart, Heart } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useToast } from '@/components/ui/feedback/toast'
+import { useToast } from '@haude/client/toast'
 import { useAuthStore } from '@/stores/authStore'
 import { useCartStore } from '@/stores/cartStore'
 import type { ExtendedProduct } from './types'

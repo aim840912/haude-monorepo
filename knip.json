@@ -15,6 +15,7 @@
       "entry": ["src/shared-types.contract.ts", "prisma/seed*.ts", "scripts/*.ts", "test/**/*.e2e-spec.ts"],
       "project": ["{src,prisma,scripts,test}/**/*.ts"]
     },
-    "packages/types": {}
+    "packages/types": {},
+    "packages/client": {}
   }
 }

@@ -143,7 +143,10 @@ haude-monorepo/               # Monorepo 根目錄
 
 ### Monorepo 規範
 
-- **共用型別**：使用 `import { Product } from '@haude/types'`
+- **共用型別**：使用 `import { Product } from '@haude/types'`。⛔ API 回傳或接收的資料，不要在 web／admin 另外定義一份：以前各寫一份，前台讀了 API 沒有的 `coordinates`，門市地圖一直沒有標記
+- **加欄位的順序**：`schema.prisma` → DTO → `packages/types`。三邊欄位不一致時 `pnpm type-check` 會在 `apps/api/src/shared-types.contract.ts` 報錯；新資料表或新 DTO 也加進那個檔案
+- **前後台共用的瀏覽器程式**：放 `packages/client`（登入更新、Toast、系統公告），以 TypeScript 原始碼提供、不需建置。API 不可引用它
+- **沒人用的檔案**：CI 會跑 `pnpm unused`（knip），有檔案沒被引用就失敗。確定要留的寫進 `knip.json` 的 `entry`
 - **內部依賴**：在 package.json 使用 `"@haude/types": "workspace:*"`
 - **啟動指令**：使用 `pnpm dev` 統一啟動，或用 `--filter` 指定專案
 
@@ -152,11 +155,12 @@ haude-monorepo/               # Monorepo 根目錄
 #### 依賴關係圖
 
 ```
-packages/types (共用基礎)
-       ↓
-       ├─→ apps/web   (Next.js 用戶端)
+packages/types (共用型別)
        ├─→ apps/api   (NestJS 後端)
-       └─→ apps/admin (Vite 管理後台)
+       └─→ packages/client (前後台共用的瀏覽器程式)
+                ├─→ apps/web   (Next.js 用戶端)
+                └─→ apps/admin (Vite 管理後台)
+（web、admin 也直接用 packages/types）
 ```
 
 #### 影響範圍判定

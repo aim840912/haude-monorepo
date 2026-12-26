@@ -15,7 +15,10 @@
  */
 
 import React, { createContext, useState, useCallback, useContext, memo } from 'react'
-import { cn } from '@/lib/utils'
+
+function cn(...classes: (string | false | undefined)[]): string {
+  return classes.filter(Boolean).join(' ')
+}
 
 // ============================================================================
 // Types

@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@haude/client": "workspace:*",
     "@haude/types": "workspace:*",
     "@tanstack/react-query": "^5.108.10",
     "axios": "^1.21.1",

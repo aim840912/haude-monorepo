@@ -31,6 +31,7 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 # 複製各 package 的 package.json（保持目錄結構）
 COPY apps/admin/package.json ./apps/admin/
 COPY packages/types/package.json ./packages/types/
+COPY packages/client/package.json ./packages/client/
 
 # 安裝所有依賴（包含 devDependencies，因為需要建置）
 RUN pnpm install --frozen-lockfile
@@ -46,6 +47,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/admin/node_modules ./apps/admin/node_modules
 COPY --from=deps /app/packages/types/node_modules ./packages/types/node_modules
+COPY --from=deps /app/packages/client/node_modules ./packages/client/node_modules
 
 # 複製原始碼
 COPY . .

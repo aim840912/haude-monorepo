@@ -1,10 +1,13 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { useSystemStore } from '@/stores/systemStore'
-import { useSystemStatus } from '@/hooks/useSystemStatus'
+import { useSystemStatus, useSystemStore } from '@haude/client/system-status'
+import { api } from '@/services/api'
+import logger from '@/lib/logger'
 import { useAuthStore } from '@/stores/authStore'
 import { MaintenancePage } from './MaintenancePage'
+
+const logStatusError = (error: unknown) => logger.warn('[SystemStatus] Failed to fetch', { error })
 
 interface SystemStatusProviderProps {
   children: ReactNode
@@ -18,7 +21,7 @@ interface SystemStatusProviderProps {
  * 2. 維護模式攔截（非授權角色顯示維護頁面）
  */
 export function SystemStatusProvider({ children }: SystemStatusProviderProps) {
-  const { refresh } = useSystemStatus()
+  const { refresh } = useSystemStatus({ api, onError: logStatusError })
   const { maintenance } = useSystemStore()
   const user = useAuthStore((state) => state.user)
 

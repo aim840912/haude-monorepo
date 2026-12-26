@@ -19,6 +19,7 @@
     "test:smoke": "playwright test -c playwright.smoke.config.ts"
   },
   "dependencies": {
+    "@haude/client": "workspace:*",
     "@haude/types": "workspace:*",
     "axios": "^1.21.1",
     "clsx": "^2.1.1",

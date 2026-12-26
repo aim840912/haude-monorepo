@@ -1,6 +1,10 @@
 import { type ReactNode } from 'react'
-import { useSystemStatus } from '@/hooks/useSystemStatus'
+import { useSystemStatus } from '@haude/client/system-status'
+import { api } from '@/services/api/client'
+import logger from '@/lib/logger'
 import { SystemBanner } from './SystemBanner'
+
+const logStatusError = (error: unknown) => logger.warn('[SystemStatus] Failed to fetch', { error })
 
 interface SystemStatusProviderProps {
   children: ReactNode
@@ -16,7 +20,7 @@ interface SystemStatusProviderProps {
  */
 export function SystemStatusProvider({ children }: SystemStatusProviderProps) {
   // 啟動輪詢
-  useSystemStatus()
+  useSystemStatus({ api, onError: logStatusError })
 
   return (
     <>
