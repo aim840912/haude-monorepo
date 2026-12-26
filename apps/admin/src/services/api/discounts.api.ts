@@ -6,16 +6,16 @@ import { api } from './client'
 export interface DiscountCode {
   id: string
   code: string
-  description?: string
+  description: string | null
   discountType: 'PERCENTAGE' | 'FIXED'
   discountValue: number
-  minOrderAmount?: number
-  maxDiscount?: number
-  usageLimit?: number
+  minOrderAmount: number | null
+  maxDiscount: number | null
+  usageLimit: number | null
   usageCount: number
   perUserLimit: number
-  startDate?: string
-  endDate?: string
+  startDate: string | null
+  endDate: string | null
   isActive: boolean
   createdAt: string
   updatedAt: string
@@ -29,12 +29,12 @@ export const discountsApi = {
     description?: string
     discountType: 'PERCENTAGE' | 'FIXED'
     discountValue: number
-    minOrderAmount?: number
-    maxDiscount?: number
-    usageLimit?: number
+    minOrderAmount?: number | null
+    maxDiscount?: number | null
+    usageLimit?: number | null
     perUserLimit?: number
-    startDate?: string
-    endDate?: string
+    startDate?: string | null
+    endDate?: string | null
     isActive?: boolean
   }) => api.post<DiscountCode>('/admin/discounts', data),
   update: (
@@ -42,12 +42,12 @@ export const discountsApi = {
     data: {
       description?: string
       discountValue?: number
-      minOrderAmount?: number
-      maxDiscount?: number
-      usageLimit?: number
+      minOrderAmount?: number | null
+      maxDiscount?: number | null
+      usageLimit?: number | null
       perUserLimit?: number
-      startDate?: string
-      endDate?: string
+      startDate?: string | null
+      endDate?: string | null
       isActive?: boolean
     }
   ) => api.put<DiscountCode>(`/admin/discounts/${id}`, data),

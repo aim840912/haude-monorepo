@@ -9,6 +9,7 @@ import { CreateDiscountDto } from './dto/create-discount.dto';
 import { UpdateDiscountDto } from './dto/update-discount.dto';
 import { DiscountValidationResult } from './dto/validate-discount.dto';
 import { DiscountType, Prisma } from '@prisma/client';
+import { taiwanToday } from '@/common/utils/taiwan-date';
 
 @Injectable()
 export class DiscountsService {
@@ -94,13 +95,17 @@ export class DiscountsService {
       return { valid: false, message: '此折扣碼已停用' };
     }
 
+    // Dates are whole Taiwan days, both ends included, stored as UTC midnight:
+    // comparing with the clock would end a code at 08:00 on its last day
+    const today = taiwanToday();
+
     // 驗證開始日期
-    if (discount.startDate && new Date() < discount.startDate) {
+    if (discount.startDate && today < discount.startDate) {
       return { valid: false, message: '此折扣碼尚未開始' };
     }
 
     // 驗證結束日期
-    if (discount.endDate && new Date() > discount.endDate) {
+    if (discount.endDate && today > discount.endDate) {
       return { valid: false, message: '此折扣碼已過期' };
     }
 
@@ -188,13 +193,7 @@ export class DiscountsService {
       throw new ConflictException('此折扣碼已存在');
     }
 
-    // 驗證百分比折扣值
-    if (
-      dto.discountType === DiscountType.PERCENTAGE &&
-      dto.discountValue > 100
-    ) {
-      throw new BadRequestException('百分比折扣不能超過 100%');
-    }
+    this.assertPercentageInRange(dto.discountType, dto.discountValue);
 
     return this.prisma.discountCode.create({
       data: {
@@ -213,6 +212,12 @@ export class DiscountsService {
     });
   }
 
+  private assertPercentageInRange(type: DiscountType, value: number) {
+    if (type === DiscountType.PERCENTAGE && value > 100) {
+      throw new BadRequestException('百分比折扣不能超過 100%');
+    }
+  }
+
   /**
    * 更新折扣碼
    */
@@ -224,6 +229,11 @@ export class DiscountsService {
     if (!existing) {
       throw new NotFoundException('找不到此折扣碼');
     }
+
+    this.assertPercentageInRange(
+      dto.discountType ?? existing.discountType,
+      dto.discountValue ?? existing.discountValue,
+    );
 
     // 如果更新折扣碼，檢查新碼是否已存在
     if (dto.code) {

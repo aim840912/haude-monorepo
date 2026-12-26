@@ -493,6 +493,80 @@ describe('DiscountsService', () => {
     });
   });
 
+  describe('起訖日（以台灣日期為準，含開始日與結束日整天）', () => {
+    const today = new Date('2026-03-10'); // how the admin form's date is stored
+    const discount = {
+      id: 'd-1',
+      code: 'SPRING',
+      isActive: true,
+      discountType: DiscountType.FIXED,
+      discountValue: 100,
+      minOrderAmount: null,
+      maxDiscount: null,
+      usageLimit: null,
+      usageCount: 0,
+      perUserLimit: 1,
+      startDate: today,
+      endDate: today,
+      usages: [],
+    };
+
+    beforeEach(() => {
+      mockPrismaService.discountCode.findUnique.mockResolvedValue(discount);
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ['前一天 23:59', '2026-03-09T23:59:00+08:00', false],
+      ['當天 00:01', '2026-03-10T00:01:00+08:00', true],
+      ['當天 23:59', '2026-03-10T23:59:00+08:00', true],
+      ['隔天 00:01', '2026-03-11T00:01:00+08:00', false],
+    ])('%s', async (_label, now, valid) => {
+      jest.useFakeTimers({ now: new Date(now) });
+
+      const result = await service.validateDiscountCode(
+        'SPRING',
+        'user-1',
+        1000,
+      );
+
+      expect(result.valid).toBe(valid);
+    });
+  });
+
+  describe('update', () => {
+    beforeEach(() => {
+      mockPrismaService.discountCode.findUnique.mockResolvedValue({
+        id: 'd-1',
+        discountType: DiscountType.PERCENTAGE,
+        discountValue: 10,
+      });
+    });
+
+    it('送 null 清掉期限與上限', async () => {
+      await service.update('d-1', { endDate: null, usageLimit: null });
+
+      expect(mockPrismaService.discountCode.update).toHaveBeenCalledWith({
+        where: { id: 'd-1' },
+        data: { endDate: null, usageLimit: null },
+      });
+    });
+
+    it.each([
+      ['折扣值改成超過 100', { discountValue: 150 }],
+      [
+        '固定金額 150 改成百分比',
+        { discountType: DiscountType.PERCENTAGE, discountValue: 150 },
+      ],
+    ])('百分比折扣不能超過 100%%：%s', async (_label, dto) => {
+      await expect(service.update('d-1', dto)).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
   describe('create', () => {
     it('折扣碼已存在應拋出 ConflictException', async () => {
       mockPrismaService.discountCode.findUnique.mockResolvedValue({

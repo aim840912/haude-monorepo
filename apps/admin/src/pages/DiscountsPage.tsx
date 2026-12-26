@@ -3,7 +3,7 @@ import { Plus, Search, Edit, Trash2, RefreshCw, Tag, Calendar, Percent, DollarSi
 import { discountsApi, type DiscountCode } from '../services/api'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import logger from '../lib/logger'
-import { useApiQuery } from '../lib/use-api'
+import { apiErrorMessage, useApiQuery } from '../lib/use-api'
 
 interface DiscountFormData {
   code: string
@@ -86,17 +86,18 @@ export function DiscountsPage() {
 
     setIsSubmitting(true)
     try {
+      // null clears a field; undefined would leave the old value in place
       const payload = {
         code: formData.code.toUpperCase().trim(),
-        description: formData.description.trim() || undefined,
+        description: formData.description.trim(),
         discountType: formData.discountType,
         discountValue: formData.discountValue,
-        minOrderAmount: formData.minOrderAmount === '' ? undefined : Number(formData.minOrderAmount),
-        maxDiscount: formData.maxDiscount === '' ? undefined : Number(formData.maxDiscount),
-        usageLimit: formData.usageLimit === '' ? undefined : Number(formData.usageLimit),
+        minOrderAmount: formData.minOrderAmount === '' ? null : Number(formData.minOrderAmount),
+        maxDiscount: formData.maxDiscount === '' ? null : Number(formData.maxDiscount),
+        usageLimit: formData.usageLimit === '' ? null : Number(formData.usageLimit),
         perUserLimit: formData.perUserLimit,
-        startDate: formData.startDate || undefined,
-        endDate: formData.endDate || undefined,
+        startDate: formData.startDate || null,
+        endDate: formData.endDate || null,
         isActive: formData.isActive,
       }
 
@@ -110,7 +111,7 @@ export function DiscountsPage() {
       void refetch()
     } catch (err) {
       logger.error('儲存折扣碼失敗', { error: err })
-      alert('儲存失敗，請稍後再試')
+      alert(apiErrorMessage(err, '儲存失敗，請稍後再試'))
     } finally {
       setIsSubmitting(false)
     }
@@ -134,7 +135,7 @@ export function DiscountsPage() {
   }
 
   // 格式化日期顯示
-  const formatDate = (dateStr?: string) => {
+  const formatDate = (dateStr: string | null) => {
     if (!dateStr) return '-'
     return new Date(dateStr).toLocaleDateString('zh-TW')
   }
