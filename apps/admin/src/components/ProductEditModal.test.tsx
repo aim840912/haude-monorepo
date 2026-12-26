@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { ProductEditModal } from './ProductEditModal'
 import type { Product } from '@haude/types'
+import { createQueryWrapper } from '../test/query-wrapper'
 
 // Mock ImageManager 元件
 vi.mock('./ImageManager', () => ({
@@ -83,13 +84,13 @@ describe('ProductEditModal', () => {
 
   describe('基本渲染', () => {
     it('isOpen 為 false 時不應該渲染對話框', () => {
-      render(<ProductEditModal {...defaultProps} isOpen={false} />)
+      render(<ProductEditModal {...defaultProps} isOpen={false} />, { wrapper: createQueryWrapper() })
       expect(screen.queryByText('新增產品')).not.toBeInTheDocument()
     })
 
     it('新增模式應該顯示新增產品標題', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={null} />)
+        render(<ProductEditModal {...defaultProps} product={null} />, { wrapper: createQueryWrapper() })
       })
       expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新增產品')
     })
@@ -97,7 +98,7 @@ describe('ProductEditModal', () => {
     it('編輯模式應該顯示編輯產品標題', async () => {
       const product = createMockProduct()
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
       expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('編輯產品')
     })
@@ -105,7 +106,7 @@ describe('ProductEditModal', () => {
     it('草稿模式應該顯示新增產品標題', async () => {
       const product = createMockProduct({ isDraft: true })
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
       expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新增產品')
     })
@@ -118,7 +119,7 @@ describe('ProductEditModal', () => {
   describe('表單欄位', () => {
     it('應該渲染所有必要欄位標籤', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByText(/產品名稱/)).toBeInTheDocument()
@@ -138,7 +139,7 @@ describe('ProductEditModal', () => {
         description: '台灣日月潭特產',
       })
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByDisplayValue('日月潭紅茶')).toBeInTheDocument()
@@ -151,15 +152,15 @@ describe('ProductEditModal', () => {
     it('編輯模式應該顯示產品圖片管理器', async () => {
       const product = createMockProduct()
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
 
-      expect(screen.getByTestId('product-image-manager')).toBeInTheDocument()
+      expect(await screen.findByTestId('product-image-manager')).toBeInTheDocument()
     })
 
     it('新增模式不應該顯示產品圖片管理器', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={null} />)
+        render(<ProductEditModal {...defaultProps} product={null} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.queryByTestId('product-image-manager')).not.toBeInTheDocument()
@@ -173,7 +174,7 @@ describe('ProductEditModal', () => {
   describe('表單驗證', () => {
     it('產品名稱為空時應該顯示錯誤', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const submitButton = screen.getByRole('button', { name: '新增產品' })
@@ -185,7 +186,7 @@ describe('ProductEditModal', () => {
 
     it('有產品名稱時應該能提交', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const textboxes = screen.getAllByRole('textbox')
@@ -209,7 +210,7 @@ describe('ProductEditModal', () => {
   describe('Loading 狀態', () => {
     it('isLoading 為 true 時輸入框應該禁用', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />)
+        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
       })
 
       const textboxes = screen.getAllByRole('textbox')
@@ -220,7 +221,7 @@ describe('ProductEditModal', () => {
 
     it('isLoading 為 true 時提交按鈕應該顯示「儲存中...」', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />)
+        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByRole('button', { name: /儲存中/i })).toBeInTheDocument()
@@ -228,7 +229,7 @@ describe('ProductEditModal', () => {
 
     it('isLoading 為 true 時按鈕應該被禁用', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />)
+        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
       })
 
       const buttons = screen.getAllByRole('button')
@@ -245,7 +246,7 @@ describe('ProductEditModal', () => {
   describe('上架狀態', () => {
     it('預設應該選擇「上架」', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const activeRadio = screen.getByRole('radio', { name: '上架' }) as HTMLInputElement
@@ -254,7 +255,7 @@ describe('ProductEditModal', () => {
 
     it('可以切換為「下架」', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const inactiveRadio = screen.getByRole('radio', { name: '下架' })
@@ -266,7 +267,7 @@ describe('ProductEditModal', () => {
     it('編輯模式應該顯示現有上架狀態', async () => {
       const product = createMockProduct({ isActive: false })
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
 
       const inactiveRadio = screen.getByRole('radio', { name: '下架' }) as HTMLInputElement
@@ -281,7 +282,7 @@ describe('ProductEditModal', () => {
   describe('表單欄位變更', () => {
     it('應該能更新產品名稱', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const textboxes = screen.getAllByRole('textbox')
@@ -291,7 +292,7 @@ describe('ProductEditModal', () => {
 
     it('應該能更新價格', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const spinbuttons = screen.getAllByRole('spinbutton')
@@ -301,7 +302,7 @@ describe('ProductEditModal', () => {
 
     it('應該能更新描述', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       const textboxes = screen.getAllByRole('textbox')
@@ -317,7 +318,7 @@ describe('ProductEditModal', () => {
   describe('按鈕', () => {
     it('應該顯示取消和提交按鈕', async () => {
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} />)
+        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByRole('button', { name: '取消' })).toBeInTheDocument()
@@ -327,7 +328,7 @@ describe('ProductEditModal', () => {
     it('編輯模式提交按鈕應該顯示「儲存變更」', async () => {
       const product = createMockProduct()
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByRole('button', { name: '儲存變更' })).toBeInTheDocument()
@@ -336,7 +337,7 @@ describe('ProductEditModal', () => {
     it('草稿模式提交按鈕應該顯示「新增產品」', async () => {
       const product = createMockProduct({ isDraft: true })
       await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />)
+        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
       })
 
       expect(screen.getByRole('button', { name: '新增產品' })).toBeInTheDocument()

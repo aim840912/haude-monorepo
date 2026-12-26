@@ -180,6 +180,11 @@ export function SchedulesPage() {
                     >
                       {statusLabels[schedule.status] || schedule.status}
                     </span>
+                    {!schedule.isActive && (
+                      <span className="ml-2 px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">
+                        已下架
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <button

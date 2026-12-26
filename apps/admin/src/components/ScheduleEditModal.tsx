@@ -39,6 +39,7 @@ export function ScheduleEditModal({
     contact: '',
     specialOffer: '',
     weatherNote: '',
+    isActive: true,
   })
   const [productsInput, setProductsInput] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -58,6 +59,7 @@ export function ScheduleEditModal({
         contact: schedule.contact || '',
         specialOffer: schedule.specialOffer || '',
         weatherNote: schedule.weatherNote || '',
+        isActive: schedule.isActive,
       })
       setProductsInput((schedule.products || []).join(', '))
       setError(null)
@@ -74,6 +76,7 @@ export function ScheduleEditModal({
         contact: '',
         specialOffer: '',
         weatherNote: '',
+        isActive: true,
       })
       setProductsInput('')
       setError(null)
@@ -115,6 +118,7 @@ export function ScheduleEditModal({
         date: formData.date,
         time: formData.time,
         status: formData.status,
+        isActive: formData.isActive,
         products,
         description: formData.description.trim(),
         contact: formData.contact.trim(),
@@ -329,6 +333,19 @@ export function ScheduleEditModal({
               disabled={isLoading}
             />
           </div>
+
+          {isEditMode && (
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                className="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-green-500"
+                disabled={isLoading}
+              />
+              <span className="text-sm text-gray-700">上架（取消勾選後，網站上看不到）</span>
+            </label>
+          )}
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">

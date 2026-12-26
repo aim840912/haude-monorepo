@@ -159,9 +159,9 @@ const personalizedHeaderRules = PERSONALIZED_PATHS.flatMap((path) => [
 ])
 
 const nextConfig: NextConfig = {
-  // Standalone output only on Vercel CI (VERCEL=1 is auto-set).
+  // Standalone output only on Vercel CI (VERCEL=1 is auto-set) and in Dockerfile.web (DOCKER_BUILD=1).
   // Disabled locally to avoid Windows symlink EPERM errors.
-  output: process.env.VERCEL ? 'standalone' : undefined,
+  output: process.env.VERCEL || process.env.DOCKER_BUILD ? 'standalone' : undefined,
 
   // Shared browser code is published as TypeScript source
   transpilePackages: ['@haude/client'],

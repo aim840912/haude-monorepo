@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { REVENUE_ORDERS } from '../utils/revenue-orders';
 
 /**
  * 訂單統計服務
@@ -16,6 +17,7 @@ export class OrderStatsService {
     const [totalOrders, totalAmountResult, statusCounts] = await Promise.all([
       this.prisma.order.count(),
       this.prisma.order.aggregate({
+        where: REVENUE_ORDERS,
         _sum: { totalAmount: true },
       }),
       this.prisma.order.groupBy({
@@ -34,7 +36,7 @@ export class OrderStatsService {
 
     return {
       totalOrders,
-      totalAmount: totalAmountResult._sum.totalAmount || 0,
+      totalRevenue: totalAmountResult._sum.totalAmount || 0,
       pendingOrders: countByStatus['pending'] || 0,
       confirmedOrders: countByStatus['confirmed'] || 0,
       processingOrders: countByStatus['processing'] || 0,

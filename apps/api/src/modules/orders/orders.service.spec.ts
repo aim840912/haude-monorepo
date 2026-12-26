@@ -233,7 +233,7 @@ describe('OrdersService (Facade)', () => {
     it('應委派給 OrderStatsService.getOrderStats', async () => {
       const mockStats = {
         totalOrders: 100,
-        totalAmount: 1000000,
+        totalRevenue: 1000000,
         pendingOrders: 10,
         confirmedOrders: 20,
         processingOrders: 15,

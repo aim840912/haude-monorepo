@@ -1,3 +1,4 @@
+import type { OrderDetail } from '../../components/OrderDetailModal'
 import type { Order } from '../../hooks/useOrders'
 import { api } from './client'
 
@@ -20,8 +21,8 @@ export const ordersApi = {
   },
   getForExport: (filters?: OrderExportFilters) =>
     ordersApi.getAll(10000, 0, filters),
-  getStats: () => api.get('/admin/orders/stats'),
-  getById: (id: string) => api.get(`/admin/orders/${id}`),
+  getStats: () => api.get<{ totalOrders: number; totalRevenue: number }>('/admin/orders/stats'),
+  getById: (id: string) => api.get<OrderDetail>(`/admin/orders/${id}`),
   updateStatus: (id: string, data: { status?: string; paymentStatus?: string }) =>
     api.patch(`/admin/orders/${id}`, data),
 }

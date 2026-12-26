@@ -3,8 +3,9 @@ import { X, Loader2 } from 'lucide-react'
 import type { Product } from '@haude/types'
 import type { CreateProductData, UpdateProductData } from '@haude/types'
 import { ImageManager } from './ImageManager'
-import { productImagesApi, type ProductImage } from '../services/api'
+import { productImagesApi } from '../services/api'
 import logger from '../lib/logger'
+import { useImages } from '../hooks/useImages'
 import { Combobox } from './ui/Combobox'
 
 interface ProductEditModalProps {
@@ -42,27 +43,12 @@ export function ProductEditModal({
     isReviewsVisible: true,
   })
   const [error, setError] = useState<string | null>(null)
-  const [images, setImages] = useState<ProductImage[]>([])
-  const [isLoadingImages, setIsLoadingImages] = useState(false)
+  const { images, isLoadingImages, imagesError, reloadImages } = useImages('products', product?.id, productImagesApi.getImages)
   // 追蹤本次新上傳的圖片 ID（取消時需要刪除）
   const [newlyUploadedIds, setNewlyUploadedIds] = useState<string[]>([])
   // 追蹤待刪除的圖片 ID（儲存時才真正刪除）
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([])
   const [isCancelling, setIsCancelling] = useState(false)
-
-  // 載入產品圖片（僅編輯模式）
-  const loadImages = useCallback(async () => {
-    if (!product?.id) return
-    setIsLoadingImages(true)
-    try {
-      const { data } = await productImagesApi.getImages(product.id)
-      setImages(data)
-    } catch (err) {
-      logger.error('載入圖片失敗', { error: err })
-    } finally {
-      setIsLoadingImages(false)
-    }
-  }, [product?.id])
 
   // 當 product 改變時重置表單
   useEffect(() => {
@@ -81,22 +67,6 @@ export function ProductEditModal({
       setError(null)
       setNewlyUploadedIds([])
       setPendingDeleteIds([])
-      // 載入圖片
-      if (product.images && product.images.length > 0) {
-        setImages(product.images.map(img => ({
-          id: img.id,
-          productId: product.id,
-          storageUrl: img.storageUrl,
-          filePath: img.filePath ?? '',
-          altText: img.altText || undefined,
-          displayPosition: img.displayPosition ?? 0,
-          size: (img.size ?? 'medium') as 'thumbnail' | 'medium' | 'large',
-          createdAt: img.createdAt ?? '',
-          updatedAt: img.updatedAt ?? '',
-        })))
-      } else {
-        loadImages()
-      }
     } else {
       // 新增模式：重置為空表單
       setFormData({
@@ -110,19 +80,18 @@ export function ProductEditModal({
         isReviewsVisible: true,
       })
       setError(null)
-      setImages([])
       setNewlyUploadedIds([])
       setPendingDeleteIds([])
     }
-  }, [product, isEditMode, loadImages])
+  }, [product, isEditMode])
 
   // 處理圖片變更（上傳完成時呼叫）
   const handleImagesChange = useCallback((newImageIds?: string[]) => {
     if (newImageIds && newImageIds.length > 0) {
       setNewlyUploadedIds(prev => [...prev, ...newImageIds])
     }
-    loadImages()
-  }, [loadImages])
+    void reloadImages()
+  }, [reloadImages])
 
   // 標記圖片為待刪除
   const handleMarkForDelete = useCallback((imageId: string) => {
@@ -458,6 +427,13 @@ export function ProductEditModal({
                   <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
                   <span className="ml-2 text-sm text-gray-500">載入圖片中...</span>
                 </div>
+              ) : imagesError ? (
+                <p role="alert" className="py-4 text-sm text-red-600">
+                  {imagesError}，原有的圖片沒有遺失。
+                  <button type="button" onClick={reloadImages} className="ml-2 underline">
+                    重試
+                  </button>
+                </p>
               ) : (
                 <ImageManager
                   entityId={product.id}

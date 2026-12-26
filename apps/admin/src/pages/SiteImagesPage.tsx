@@ -1,9 +1,12 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { ImageIcon, Loader2, RefreshCw, ChevronDown, ChevronRight } from 'lucide-react'
 import { siteSettingsApi, type SiteSetting } from '../services/api/site-settings.api'
 import { SiteImageUploader } from '../components/SiteImageUploader'
 import { MultiImageUploader } from '../components/MultiImageUploader'
-import logger from '../lib/logger'
+import { useQueryClient } from '@tanstack/react-query'
+import { useApiQuery } from '../lib/use-api'
+
+const SETTINGS_KEY = ['site-settings']
 
 export type Locale = 'zh' | 'en'
 
@@ -159,9 +162,6 @@ const PAGE_TEXT = {
 } as const
 
 export function SiteImagesPage() {
-  const [settings, setSettings] = useState<Record<string, SiteSetting>>({})
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [locale, setLocale] = useState<Locale>('zh')
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
     new Set(['home-hero']) // Only first group expanded by default
@@ -169,27 +169,32 @@ export function SiteImagesPage() {
 
   const t = PAGE_TEXT[locale]
 
-  const fetchSettings = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const { data } = await siteSettingsApi.getAll()
-      const map: Record<string, SiteSetting> = {}
-      data.forEach((s) => {
-        map[s.key] = s
-      })
-      setSettings(map)
-    } catch (err) {
-      logger.error('Failed to fetch site settings', { error: err })
-      setError('Failed to load settings. Please refresh.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { data, isLoading, error, refetch } = useApiQuery({
+    queryKey: SETTINGS_KEY,
+    load: siteSettingsApi.getAll,
+    errorText: t.loadError,
+  })
+  const settings: Record<string, SiteSetting | undefined> = Object.fromEntries(
+    (data ?? []).map((setting) => [setting.key, setting])
+  )
 
-  useEffect(() => {
-    fetchSettings()
-  }, [fetchSettings])
+  // Apply the saved value directly: with only a reload, a failed one would bring
+  // the old images back and the next save would write them again
+  const client = useQueryClient()
+  const applyValue = (key: string, value: string | null) =>
+    client.setQueryData<SiteSetting[]>(SETTINGS_KEY, (current = []) => {
+      const others = current.filter((setting) => setting.key !== key)
+      if (value === null) return others
+      const now = new Date().toISOString()
+      const existing = current.find((setting) => setting.key === key) ?? {
+        id: key,
+        key,
+        type: 'image',
+        description: null,
+        createdAt: now,
+      }
+      return [...others, { ...existing, value, updatedAt: now }]
+    })
 
   const toggleGroup = (groupId: string) => {
     setExpandedGroups((prev) => {
@@ -203,26 +208,7 @@ export function SiteImagesPage() {
     })
   }
 
-  const handleImageUpdated = (key: string, newUrl: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      [key]: {
-        ...prev[key],
-        value: newUrl,
-        updatedAt: new Date().toISOString(),
-      } as SiteSetting,
-    }))
-  }
-
-  const handleImageDeleted = (key: string) => {
-    setSettings((prev) => {
-      const next = { ...prev }
-      delete next[key]
-      return next
-    })
-  }
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="w-8 h-8 text-green-500 animate-spin" />
@@ -269,7 +255,7 @@ export function SiteImagesPage() {
             </button>
           </div>
           <button
-            onClick={fetchSettings}
+            onClick={refetch}
             className="flex items-center gap-2 px-4 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
             <RefreshCw className="w-4 h-4" />
@@ -330,7 +316,7 @@ export function SiteImagesPage() {
                         dimensions={config.dimensions}
                         maxImages={config.maxImages}
                         locale={locale}
-                        onImagesUpdated={(newValue) => handleImageUpdated(config.key, newValue)}
+                        onImagesUpdated={(value) => applyValue(config.key, value)}
                       />
                     ) : (
                       <SiteImageUploader
@@ -341,8 +327,8 @@ export function SiteImagesPage() {
                         description={config.description?.[locale]}
                         dimensions={config.dimensions}
                         locale={locale}
-                        onImageUpdated={(newUrl) => handleImageUpdated(config.key, newUrl)}
-                        onImageDeleted={() => handleImageDeleted(config.key)}
+                        onImageUpdated={(url) => applyValue(config.key, url)}
+                        onImageDeleted={() => applyValue(config.key, null)}
                       />
                     )
                   )}

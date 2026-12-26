@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Search, Eye, RefreshCw, Edit, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { useOrders, Order, PaymentStatus } from '../hooks/useOrders'
+import { useApiQuery } from '../lib/use-api'
 import { OrderStatusModal } from '../components/OrderStatusModal'
-import { OrderDetailModal, OrderDetail } from '../components/OrderDetailModal'
+import { OrderDetailModal } from '../components/OrderDetailModal'
 import { ordersApi } from '../services/api'
 import { exportOrdersCsv } from '../utils/exportExcel'
 import type { OrderStatus } from '@haude/types'
@@ -46,8 +47,14 @@ const paymentStatusColors: Record<PaymentStatus, string> = {
 export function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [editingOrder, setEditingOrder] = useState<Order | null>(null)
-  const [viewingOrder, setViewingOrder] = useState<OrderDetail | null>(null)
-  const [detailLoading, setDetailLoading] = useState(false)
+  const [viewingId, setViewingId] = useState<string | null>(null)
+  const detail = useApiQuery({
+    queryKey: ['orders', 'detail', viewingId],
+    load: () => ordersApi.getById(viewingId!),
+    enabled: !!viewingId,
+    errorText: '載入訂單失敗',
+  })
+  const detailLoading = detail.isLoading
   const [exportStartDate, setExportStartDate] = useState('')
   const [exportEndDate, setExportEndDate] = useState('')
   const [isExporting, setIsExporting] = useState(false)
@@ -65,19 +72,6 @@ export function OrdersPage() {
   } = useOrders()
 
   // 查看訂單詳情
-  const handleViewDetail = async (orderId: string) => {
-    setDetailLoading(true)
-    try {
-      const { data } = await ordersApi.getById(orderId)
-      setViewingOrder(data)
-    } catch {
-      // 錯誤時關閉 Modal
-      setViewingOrder(null)
-    } finally {
-      setDetailLoading(false)
-    }
-  }
-
   // 匯出訂單 CSV
   const handleExport = async () => {
     setIsExporting(true)
@@ -133,6 +127,11 @@ export function OrdersPage() {
 
   return (
     <div>
+      {detail.error && (
+        <p role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+          無法開啟訂單詳情：{detail.error}
+        </p>
+      )}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">訂單管理</h1>
         <button
@@ -268,7 +267,7 @@ export function OrdersPage() {
                       <Edit className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => handleViewDetail(order.id)}
+                      onClick={() => (viewingId === order.id ? void detail.refetch() : setViewingId(order.id))}
                       disabled={detailLoading}
                       className="p-2 text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors disabled:opacity-50"
                       title="查看詳情"
@@ -339,10 +338,10 @@ export function OrdersPage() {
 
       {/* 訂單詳情 Modal */}
       <OrderDetailModal
-        order={viewingOrder}
-        isOpen={!!viewingOrder || detailLoading}
+        order={detail.data ?? null}
+        isOpen={!!viewingId && !detail.error}
         isLoading={detailLoading}
-        onClose={() => setViewingOrder(null)}
+        onClose={() => setViewingId(null)}
       />
     </div>
   )

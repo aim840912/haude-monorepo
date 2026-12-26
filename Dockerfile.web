@@ -61,6 +61,11 @@ RUN pnpm --filter=@haude/types build || true
 # 設定環境變數（建置時需要）
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
+# next.config.ts 看到它才會產生 standalone 輸出
+ENV DOCKER_BUILD=1
+# API 位址，要從這個容器內連得到。建置時就寫死在轉送規則裡，執行時再設定無效
+ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
+ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 
 # 建置 Next.js（會產生 standalone 輸出）
 RUN pnpm --filter=@haude/web build
@@ -83,7 +88,8 @@ RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
 # 複製 public 資料夾（靜態資源）
-COPY --from=builder /app/apps/web/public ./public
+# server.js 以 apps/web 為工作目錄，放在根目錄會全部 404
+COPY --from=builder /app/apps/web/public ./apps/web/public
 
 # 複製 Next.js standalone 輸出
 # standalone 模式會在 .next/standalone 產生可獨立運行的 Node.js 應用

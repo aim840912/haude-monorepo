@@ -19,6 +19,7 @@ vi.mock('../services/api', () => ({
   },
   ordersApi: {
     getAll: vi.fn(),
+    getStats: vi.fn(),
   },
   usersApi: {
     getAll: vi.fn(),
@@ -46,6 +47,7 @@ import { productsApi, ordersApi, usersApi, dashboardApi } from '../services/api'
 describe('useDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(ordersApi.getStats).mockResolvedValue(mockResponse({ totalOrders: 0, totalRevenue: 0 }))
   })
 
   afterEach(() => {
@@ -74,6 +76,8 @@ describe('useDashboard', () => {
       vi.mocked(dashboardApi.getOrderStatus).mockResolvedValue(mockResponse([{ status: 'PAID', count: 1, label: '已付款' }]))
       vi.mocked(dashboardApi.getTopProducts).mockResolvedValue(mockResponse([{ id: 'p1', name: '產品1', sales: 10, revenue: 5000 }]))
 
+      vi.mocked(ordersApi.getStats).mockResolvedValue(mockResponse({ totalOrders: 35, totalRevenue: 98000 }))
+
       const { result } = renderHook(() => useDashboard(), { wrapper: createQueryWrapper() })
 
       await waitFor(() => {
@@ -81,9 +85,10 @@ describe('useDashboard', () => {
       })
 
       expect(result.current.stats.totalProducts).toBe(2)
-      expect(result.current.stats.totalOrders).toBe(2)
+      expect(result.current.stats.totalOrders).toBe(35)
       expect(result.current.stats.totalUsers).toBe(1)
-      expect(result.current.stats.totalRevenue).toBe(3000) // 1000 + 2000
+      // From the API's totals, not a sum of the first page of orders
+      expect(result.current.stats.totalRevenue).toBe(98000)
     })
 
     it('應該計算最近訂單', async () => {

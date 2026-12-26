@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { REVENUE_ORDERS } from '../utils/revenue-orders';
 
 /**
  * 儀表板分析服務
@@ -40,7 +41,7 @@ export class DashboardAnalyticsService {
     const orders = await this.prisma.order.findMany({
       where: {
         createdAt: { gte: startDate },
-        status: { notIn: ['cancelled', 'refunded'] },
+        ...REVENUE_ORDERS,
       },
       select: {
         createdAt: true,
@@ -121,6 +122,7 @@ export class DashboardAnalyticsService {
     // 聚合訂單項目，計算每個產品的銷量
     const productSales = await this.prisma.orderItem.groupBy({
       by: ['productId'],
+      where: { order: REVENUE_ORDERS },
       _sum: {
         quantity: true,
         subtotal: true,

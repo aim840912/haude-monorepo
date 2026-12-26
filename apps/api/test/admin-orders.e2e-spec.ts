@@ -141,7 +141,7 @@ describe('Admin Orders API (e2e)', () => {
         .expect(200);
 
       expect(response.body.totalOrders).toBe(100);
-      expect(response.body.totalAmount).toBe(500000);
+      expect(response.body.totalRevenue).toBe(500000);
     });
 
     it('應該拒絕非管理員的請求', async () => {

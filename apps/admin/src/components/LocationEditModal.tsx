@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { X, Loader2 } from 'lucide-react'
-import type { Location, CreateLocationData, UpdateLocationData, LocationImage } from '@haude/types'
+import type { Location, CreateLocationData, UpdateLocationData } from '@haude/types'
 import { ImageManager } from './ImageManager'
 import { locationImagesApi } from '../services/api'
 import logger from '../lib/logger'
+import { useImages } from '../hooks/useImages'
 
 interface LocationEditModalProps {
   location: Location | null  // null = 新增模式
@@ -43,25 +44,11 @@ export function LocationEditModal({
     isActive: true,
   })
   const [error, setError] = useState<string | null>(null)
-  const [images, setImages] = useState<LocationImage[]>([])
-  const [isLoadingImages, setIsLoadingImages] = useState(false)
+  const { images, isLoadingImages, imagesError, reloadImages } = useImages('locations', location?.id, locationImagesApi.getImages)
   const [isCancelling, setIsCancelling] = useState(false)
   const [newlyUploadedIds, setNewlyUploadedIds] = useState<string[]>([])  // 追蹤新上傳的圖片
   // 追蹤待刪除的圖片 ID（儲存時才真正刪除）
   const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([])
-
-  // 載入圖片
-  const loadImages = useCallback(async (locationId: string) => {
-    setIsLoadingImages(true)
-    try {
-      const { data } = await locationImagesApi.getImages(locationId)
-      setImages(data)
-    } catch (err) {
-      logger.error('載入圖片失敗', { error: err })
-    } finally {
-      setIsLoadingImages(false)
-    }
-  }, [])
 
   // 圖片變更處理（接收新上傳的圖片 ID）
   const handleImagesChange = useCallback((newImageIds?: string[]) => {
@@ -69,10 +56,8 @@ export function LocationEditModal({
     if (newImageIds && newImageIds.length > 0) {
       setNewlyUploadedIds(prev => [...prev, ...newImageIds])
     }
-    if (location?.id) {
-      loadImages(location.id)
-    }
-  }, [location?.id, loadImages])
+    void reloadImages()
+  }, [reloadImages])
 
   // 標記圖片為待刪除
   const handleMarkForDelete = useCallback((imageId: string) => {
@@ -156,8 +141,6 @@ export function LocationEditModal({
       setError(null)
       setNewlyUploadedIds([])  // 重置新圖片追蹤
       setPendingDeleteIds([])  // 重置待刪除追蹤
-      // 載入圖片
-      loadImages(location.id)
     } else {
       // 純新增模式（無草稿）：重置為空表單
       setFormData({
@@ -176,11 +159,10 @@ export function LocationEditModal({
         isActive: true,
       })
       setError(null)
-      setImages([])
       setNewlyUploadedIds([])  // 重置新圖片追蹤
       setPendingDeleteIds([])  // 重置待刪除追蹤
     }
-  }, [location, isEditMode, isDraftMode, loadImages])
+  }, [location, isEditMode, isDraftMode])
 
   if (!isOpen) return null
 
@@ -455,6 +437,13 @@ export function LocationEditModal({
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
                 </div>
+              ) : imagesError ? (
+                <p role="alert" className="py-4 text-sm text-red-600">
+                  {imagesError}，原有的圖片沒有遺失。
+                  <button type="button" onClick={reloadImages} className="ml-2 underline">
+                    重試
+                  </button>
+                </p>
               ) : (
                 <ImageManager
                   entityId={location.id}

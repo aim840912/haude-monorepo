@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import { REVENUE_ORDERS } from '../orders/utils/revenue-orders';
 
 export interface PeriodStats {
   totalRevenue: number;
@@ -79,7 +80,7 @@ export class ReportsService {
       this.prisma.order.aggregate({
         where: {
           createdAt: { gte: startDate, lte: endDate },
-          status: { notIn: ['cancelled', 'refunded'] },
+          ...REVENUE_ORDERS,
         },
         _sum: { totalAmount: true },
         _count: { id: true },
@@ -178,7 +179,7 @@ export class ReportsService {
     const orders = await this.prisma.order.findMany({
       where: {
         createdAt: { gte: startDate, lte: endDate },
-        status: { notIn: ['cancelled', 'refunded'] },
+        ...REVENUE_ORDERS,
       },
       select: {
         createdAt: true,

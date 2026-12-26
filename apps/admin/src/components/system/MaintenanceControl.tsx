@@ -1,9 +1,13 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { Power, Clock, MessageSquare, Users, AlertTriangle, CheckCircle } from 'lucide-react'
 import { api } from '@/services/api/client'
 import { useToast } from '@haude/client/toast'
 import type { MaintenanceStatus, UpdateMaintenanceData } from '@haude/types'
-import logger from '../../lib/logger'
+import { useQueryClient } from '@tanstack/react-query'
+import { useApiQuery } from '../../lib/use-api'
+
+const STATUS_KEY = ['system', 'maintenance']
+const DEFAULT_STATUS: MaintenanceStatus = { isMaintenanceMode: false, allowedRoles: ['ADMIN'] }
 
 /**
  * 維護模式控制面板
@@ -17,36 +21,22 @@ import logger from '../../lib/logger'
 export function MaintenanceControl() {
   const { success, error: showError } = useToast()
   const [loading, setLoading] = useState(false)
-  const [status, setStatus] = useState<MaintenanceStatus>({
-    isMaintenanceMode: false,
-    allowedRoles: ['ADMIN'],
+  const { data, error: loadError, refetch } = useApiQuery({
+    queryKey: STATUS_KEY,
+    load: () => api.get<MaintenanceStatus>('/admin/system/maintenance'),
+    errorText: '無法載入維護狀態',
   })
-  const [formData, setFormData] = useState<UpdateMaintenanceData>({
-    isMaintenanceMode: false,
-    message: '',
-    estimatedEndTime: '',
-    allowedRoles: ['ADMIN'],
-  })
-
-  // 載入目前狀態（宣告在呼叫它的 effect 之前；useCallback 讓 effect 只跑一次）
-  const fetchStatus = useCallback(async () => {
-    try {
-      const response = await api.get<MaintenanceStatus>('/admin/system/maintenance')
-      setStatus(response.data)
-      setFormData({
-        isMaintenanceMode: response.data.isMaintenanceMode,
-        message: response.data.message || '',
-        estimatedEndTime: response.data.estimatedEndTime || '',
-        allowedRoles: response.data.allowedRoles || ['ADMIN'],
-      })
-    } catch (err) {
-      logger.error('Failed to fetch maintenance status', { error: err })
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchStatus()
-  }, [fetchStatus])
+  const status = data ?? DEFAULT_STATUS
+  const client = useQueryClient()
+  // Only the fields the admin changed, so a slow first load still fills in the rest
+  const [edits, setEdits] = useState<Partial<UpdateMaintenanceData>>({})
+  const formData: UpdateMaintenanceData = {
+    isMaintenanceMode: status.isMaintenanceMode,
+    message: status.message || '',
+    estimatedEndTime: status.estimatedEndTime || '',
+    allowedRoles: status.allowedRoles || ['ADMIN'],
+    ...edits,
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,12 +50,13 @@ export function MaintenanceControl() {
         allowedRoles: formData.allowedRoles,
       }
 
-      await api.post('/admin/system/maintenance', data)
+      const { data: saved } = await api.post<MaintenanceStatus>('/admin/system/maintenance', data)
+      client.setQueryData(STATUS_KEY, saved)
+      setEdits({})
       success(
         formData.isMaintenanceMode ? '維護模式已啟用' : '維護模式已停用',
         formData.isMaintenanceMode ? '一般用戶將看到維護頁面' : '網站已恢復正常運作'
       )
-      fetchStatus()
     } catch (err) {
       showError('操作失敗', err instanceof Error ? err.message : '請稍後再試')
     } finally {
@@ -76,15 +67,9 @@ export function MaintenanceControl() {
   const toggleRole = (role: 'ADMIN' | 'STAFF') => {
     const currentRoles = formData.allowedRoles || []
     if (currentRoles.includes(role)) {
-      setFormData({
-        ...formData,
-        allowedRoles: currentRoles.filter((r) => r !== role),
-      })
+      setEdits({ ...edits, allowedRoles: currentRoles.filter((r) => r !== role) })
     } else {
-      setFormData({
-        ...formData,
-        allowedRoles: [...currentRoles, role],
-      })
+      setEdits({ ...edits, allowedRoles: [...currentRoles, role] })
     }
   }
 
@@ -132,7 +117,7 @@ export function MaintenanceControl() {
               type="checkbox"
               checked={formData.isMaintenanceMode}
               onChange={(e) =>
-                setFormData({ ...formData, isMaintenanceMode: e.target.checked })
+                setEdits({ ...edits, isMaintenanceMode: e.target.checked })
               }
               className="sr-only peer"
             />
@@ -148,7 +133,7 @@ export function MaintenanceControl() {
           </label>
           <textarea
             value={formData.message}
-            onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+            onChange={(e) => setEdits({ ...edits, message: e.target.value })}
             placeholder="輸入要顯示給用戶的維護訊息..."
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             rows={3}
@@ -165,10 +150,7 @@ export function MaintenanceControl() {
             type="datetime-local"
             value={formData.estimatedEndTime?.slice(0, 16) || ''}
             onChange={(e) =>
-              setFormData({
-                ...formData,
-                estimatedEndTime: e.target.value ? new Date(e.target.value).toISOString() : '',
-              })
+              setEdits({ ...edits, estimatedEndTime: e.target.value ? new Date(e.target.value).toISOString() : '' })
             }
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
@@ -204,9 +186,18 @@ export function MaintenanceControl() {
 
         {/* 提交按鈕 */}
         <div className="flex justify-end">
+          {/* Saving before the current settings arrive would overwrite them with blanks */}
+          {loadError && (
+            <p role="alert" className="text-sm text-red-600">
+              {loadError}，載入成功前無法儲存。
+              <button type="button" onClick={refetch} className="ml-2 underline">
+                重試
+              </button>
+            </p>
+          )}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !data}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? '處理中...' : '儲存設定'}
