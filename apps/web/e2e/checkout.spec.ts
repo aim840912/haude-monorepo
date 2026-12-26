@@ -74,6 +74,12 @@ test.describe('結帳流程', () => {
     await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 1,000')
   })
 
+  test('未滿免運門檻時，總計包含 API 會收的運費', async ({ page }) => {
+    await openCheckout(page, [{ ...CART_ITEM, quantity: 1 }])
+
+    await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 560')
+  })
+
   test('付款方式只開放電話確認訂單', async ({ page }) => {
     await openCheckout(page, [CART_ITEM])
 

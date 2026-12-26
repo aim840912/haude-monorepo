@@ -8,7 +8,7 @@ import { discountsApi } from '@/services/api'
 import { useCheckoutStore } from '@/stores/checkoutStore'
 import { useAuthStore } from '@/stores/authStore'
 import type { CartItem } from '@/stores/cartStore'
-import type { MemberLevel } from '@haude/types'
+import { calculateShippingFee, type MemberLevel } from '@haude/types'
 
 // 會員等級本地配置（與後端同步）
 const MEMBER_CONFIG: Record<
@@ -60,13 +60,14 @@ interface OrderSummaryProps {
   items: CartItem[]
   totalItems: number
   totalPrice: number
+  city: string
   isSubmitting: boolean
 }
 
 /**
  * 訂單摘要元件（含折扣碼功能）
  */
-export function OrderSummary({ items, totalItems, totalPrice, isSubmitting }: OrderSummaryProps) {
+export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting }: OrderSummaryProps) {
   const {
     discountCode,
     discountInfo,
@@ -96,7 +97,8 @@ export function OrderSummary({ items, totalItems, totalPrice, isSubmitting }: Or
   const promoDiscountAmount = discountInfo?.valid ? discountInfo.discountAmount || 0 : 0
   const discountAmount = Math.max(memberDiscount, promoDiscountAmount)
   const discountSource = memberDiscount >= promoDiscountAmount ? 'member' : 'promo'
-  const finalTotal = totalPrice - discountAmount
+  const shippingFee = hasFreeShipping ? 0 : calculateShippingFee(totalPrice, city)
+  const finalTotal = totalPrice - discountAmount + shippingFee
 
   // 驗證折扣碼
   const handleValidateDiscount = async () => {
@@ -262,8 +264,8 @@ export function OrderSummary({ items, totalItems, totalPrice, isSubmitting }: Or
         </div>
         <div className="flex justify-between text-sm text-gray-600">
           <span>運費</span>
-          <span className={hasFreeShipping ? 'text-blue-600' : 'text-green-600'}>
-            {hasFreeShipping ? '金卡免運' : '免運費'}
+          <span className={hasFreeShipping ? 'text-blue-600' : shippingFee === 0 ? 'text-green-600' : ''}>
+            {hasFreeShipping ? '金卡免運' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
           </span>
         </div>
         {discountAmount > 0 && (

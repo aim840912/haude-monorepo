@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import logger from '@/lib/logger'
 import { ReviewSection } from '@/components/features/reviews'
 
-import type { Product } from '@haude/types'
+import { FREE_SHIPPING_THRESHOLD, type Product } from '@haude/types'
 
 // 使用 Product 型別（保持一致性）
 export type ProductData = Product
@@ -242,7 +242,9 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             <div className="grid grid-cols-3 gap-4 pt-6 border-t">
               <div className="flex flex-col items-center text-center">
                 <Truck className="w-6 h-6 text-green-600 mb-2" />
-                <span className="text-sm text-gray-600 dark:text-text-secondary">免運費</span>
+                <span className="text-sm text-gray-600 dark:text-text-secondary">
+                  滿 NT$ {FREE_SHIPPING_THRESHOLD.toLocaleString()} 免運
+                </span>
               </div>
               <div className="flex flex-col items-center text-center">
                 <Shield className="w-6 h-6 text-green-600 mb-2" />

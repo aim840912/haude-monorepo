@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@haude/client/toast'
 import { Breadcrumb } from '@/components/ui/navigation'
 import { cn } from '@/lib/utils'
-import type { MemberLevel } from '@haude/types'
+import { calculateShippingFee, type MemberLevel } from '@haude/types'
 
 // 會員折扣本地配置（與後端 MemberLevelConfig 同步）
 const MEMBER_DISCOUNT_CONFIG: Record<
@@ -97,6 +97,7 @@ export default function CartPage() {
   const memberDiscount = Math.floor((totalPrice * memberConfig.discountPercent) / 100)
   const hasMemberDiscount = isAuthenticated && memberConfig.discountPercent > 0
   const hasFreeShipping = isAuthenticated && memberConfig.freeShipping
+  const shippingFee = hasFreeShipping ? 0 : calculateShippingFee(totalPrice)
   const MemberIcon = memberConfig.icon
 
   if (items.length === 0) {
@@ -255,14 +256,14 @@ export default function CartPage() {
                 <div className="flex justify-between text-gray-600">
                   <span>運費</span>
                   <span className={hasFreeShipping ? 'text-green-600' : ''}>
-                    {hasFreeShipping ? '金卡免運' : '免運費'}
+                    {hasFreeShipping ? '金卡免運' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
                   </span>
                 </div>
 
                 <div className="border-t pt-3 flex justify-between font-medium text-lg">
                   <span>總計</span>
                   <span className="text-green-600">
-                    NT$ {(totalPrice - memberDiscount).toLocaleString()}
+                    NT$ {(totalPrice - memberDiscount + shippingFee).toLocaleString()}
                   </span>
                 </div>
 

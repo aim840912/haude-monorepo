@@ -10,6 +10,9 @@ export * from './product'
 // Order
 export * from './order'
 
+// Shipping fee rules
+export * from './shipping'
+
 // User
 export * from './user'
 

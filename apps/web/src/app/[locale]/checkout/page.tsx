@@ -120,6 +120,7 @@ function CheckoutContent() {
                 items={items}
                 totalItems={totalItems}
                 totalPrice={totalPrice}
+                city={shippingAddress.city}
                 isSubmitting={isSubmitting}
               />
             </div>
