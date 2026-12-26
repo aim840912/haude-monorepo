@@ -26,11 +26,8 @@ export function NextMarketScheduleCard() {
     if (!schedules || schedules.length === 0) return null
     const today = new Date().toISOString().split('T')[0]
     const upcoming = schedules.filter((item) => item.status === 'upcoming' && item.date >= today)
-    const sorted = upcoming.sort((a, b) => {
-      const ta = new Date(`${a.date}T${a.time}`).getTime()
-      const tb = new Date(`${b.date}T${b.time}`).getTime()
-      return ta - tb
-    })
+    // date is an ISO timestamp and time a range like 06:00-12:00: both sort as text
+    const sorted = upcoming.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
     return sorted[0] || null
   }, [schedules])
 

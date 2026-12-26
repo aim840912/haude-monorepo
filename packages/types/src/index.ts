@@ -13,6 +13,15 @@ export * from './order'
 // User
 export * from './user'
 
+// Farm Tour
+export * from './farm-tour'
+
+// Location
+export * from './location'
+
+// Schedule (market stalls)
+export * from './schedule'
+
 // Review
 export * from './review'
 

@@ -9,7 +9,7 @@
  * - 路由導航
  */
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { List, Map as MapIcon, Navigation, Loader2 } from 'lucide-react'
 import { LocationList } from '@/components/features/location'
@@ -17,7 +17,7 @@ import { LocationMap } from '@/components/features/map'
 import { Breadcrumb } from '@/components/ui/navigation'
 import { useLocations } from '@/hooks/useLocations'
 import { useNearbyLocations } from '@/hooks/useNearbyLocations'
-import type { Location } from '@/types/location'
+import type { Location } from '@haude/types'
 
 type ViewMode = 'list' | 'map'
 
@@ -47,6 +47,12 @@ export function LocationsPageClient() {
   const handleLocationSelect = useCallback((location: Location) => {
     setSelectedLocation(location)
   }, [])
+
+  // Stable reference: the map recentres whenever this changes
+  const mapCenter = useMemo<[number, number] | null>(
+    () => (userPosition ? [userPosition.lat, userPosition.lng] : null),
+    [userPosition]
+  )
 
   // 決定要顯示的據點列表
   const displayLocations = userPosition ? nearbyLocations : locations
@@ -143,7 +149,7 @@ export function LocationsPageClient() {
                   locations={displayLocations}
                   selectedLocation={selectedLocation}
                   onLocationSelect={handleLocationSelect}
-                  center={userPosition ? [userPosition.lat, userPosition.lng] : null}
+                  center={mapCenter}
                 />
               )}
             </div>

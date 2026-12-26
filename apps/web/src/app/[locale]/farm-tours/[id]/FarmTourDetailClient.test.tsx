@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { render, screen } from '@testing-library/react'
-import { FarmTourDetailClient, type FarmTourData } from './FarmTourDetailClient'
+import type { FarmTour } from '@haude/types'
+import { FarmTourDetailClient } from './FarmTourDetailClient'
 import { farmToursApi } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/services/api', () => ({ farmToursApi: { getById: vi.fn() } }))
 
-const cachedFullTour: FarmTourData = {
+const cachedFullTour: FarmTour = {
   id: 'tour-1',
   name: '採茶體驗',
   description: '測試',
@@ -21,6 +22,12 @@ const cachedFullTour: FarmTourData = {
   location: '梅山茶園',
   status: 'upcoming',
   type: 'harvest',
+  imageUrl: null,
+  tags: [],
+  isActive: true,
+  isDraft: false,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
 describe('FarmTourDetailClient', () => {

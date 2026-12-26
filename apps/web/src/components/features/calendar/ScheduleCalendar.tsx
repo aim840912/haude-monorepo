@@ -1,13 +1,13 @@
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useScheduleCalendar } from '@/hooks/useSchedule'
-import type { ScheduleItem } from '@/types/schedule'
+import type { Schedule } from '@haude/types'
 
 interface ScheduleCalendarProps {
   /** 自訂類名 */
   className?: string
   /** 日期點擊事件 */
-  onDateClick?: (date: string, events: ScheduleItem[]) => void
+  onDateClick?: (date: string, events: Schedule[]) => void
 }
 
 /**
@@ -50,7 +50,7 @@ export function ScheduleCalendar({ className, onDateClick }: ScheduleCalendarPro
         day: prevMonthDay.getDate(),
         isCurrentMonth: false,
         isToday: false,
-        events: [] as ScheduleItem[],
+        events: [] as Schedule[],
       })
     }
 
@@ -84,7 +84,7 @@ export function ScheduleCalendar({ className, onDateClick }: ScheduleCalendarPro
         day: i,
         isCurrentMonth: false,
         isToday: false,
-        events: [] as ScheduleItem[],
+        events: [] as Schedule[],
       })
     }
 

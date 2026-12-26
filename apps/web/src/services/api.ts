@@ -3,6 +3,13 @@
 // 模組層級的 singleton（axios 實例 / Zustand store）：在 Server Component
 // 匯入會變成同一個 Node 實例上所有並行請求共用，造成跨使用者資料外洩。
 // 'use client' 讓它只能在瀏覽器端運行。
+import type {
+  CreateFarmTourBookingData,
+  FarmTour,
+  FarmTourBooking,
+  Location,
+  Schedule,
+} from '@haude/types'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { useAuthStore } from '../stores/authStore'
 import { BROWSER_API_URL } from '@/lib/api-url'
@@ -151,54 +158,15 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
 }
 
-export const usersApi = {
-  getAll: () => api.get('/users'),
-  getById: (id: string) => api.get(`/users/${id}`),
-  update: (id: string, data: Record<string, unknown>) => api.patch(`/users/${id}`, data),
-  delete: (id: string) => api.delete(`/users/${id}`),
-}
-
 // Products API
 export const productsApi = {
   // Public endpoints
   getAll: () => api.get('/products'),
   getById: (id: string) => api.get(`/products/${id}`),
   getCategories: () => api.get<string[]>('/products/categories'),
-  getInventory: (id: string) =>
-    api.get<{ stock: number; reservedStock: number }>(`/products/${id}/inventory`),
 
-  // Admin endpoints (requires ADMIN role)
+  // Admin endpoint (requires ADMIN role)
   getAllAdmin: () => api.get('/admin/products'),
-  create: (data: {
-    name: string
-    description: string
-    category: string
-    price: number
-    priceUnit?: string
-    unitQuantity?: number
-    originalPrice?: number
-    isOnSale?: boolean
-    saleEndDate?: string
-    stock: number
-    isActive?: boolean
-  }) => api.post('/products', data),
-  update: (
-    id: string,
-    data: {
-      name?: string
-      description?: string
-      category?: string
-      price?: number
-      priceUnit?: string
-      unitQuantity?: number
-      originalPrice?: number
-      isOnSale?: boolean
-      saleEndDate?: string
-      stock?: number
-      isActive?: boolean
-    }
-  ) => api.put(`/products/${id}`, data),
-  delete: (id: string) => api.delete(`/products/${id}`),
 }
 
 // Orders API
@@ -223,13 +191,6 @@ export const ordersApi = {
     discountCode?: string
   }) => api.post('/orders', data),
   cancel: (id: string, reason?: string) => api.patch(`/orders/${id}/cancel`, { reason }),
-
-  // Admin endpoints (requires ADMIN role)
-  getAllAdmin: (params?: { limit?: number; offset?: number }) =>
-    api.get<{ orders: unknown[]; total: number; hasMore: boolean }>('/admin/orders', { params }),
-  getStats: () => api.get('/admin/orders/stats'),
-  updateStatus: (id: string, data: { status: string; notes?: string }) =>
-    api.patch(`/admin/orders/${id}`, data),
 }
 
 // Discounts API
@@ -323,100 +284,27 @@ export const reviewsApi = {
 
 // Farm Tours API
 export const farmToursApi = {
-  // Public endpoints
-  getAll: () => api.get('/farm-tours'),
-  getUpcoming: () => api.get('/farm-tours/upcoming'),
-  getById: (id: string) => api.get(`/farm-tours/${id}`),
+  getAll: () => api.get<FarmTour[]>('/farm-tours'),
+  getById: (id: string) => api.get<FarmTour>(`/farm-tours/${id}`),
 
   // Authenticated endpoints
-  createBooking: (data: {
-    tourId: string
-    participants: number
-    contactName: string
-    contactPhone: string
-    notes?: string
-  }) => api.post('/farm-tours/bookings', data),
-  getMyBookings: () => api.get('/farm-tours/bookings/my'),
+  createBooking: (data: CreateFarmTourBookingData) =>
+    api.post<FarmTourBooking>('/farm-tours/bookings', data),
+  getMyBookings: () => api.get<FarmTourBooking[]>('/farm-tours/bookings/my'),
   cancelBooking: (id: string) => api.patch(`/farm-tours/bookings/${id}/cancel`),
-
-  // Admin endpoints
-  getAllAdmin: () => api.get('/admin/farm-tours'),
-  create: (data: {
-    name: string
-    description: string
-    date: string
-    startTime: string
-    endTime: string
-    price: number
-    maxParticipants: number
-    location: string
-    imageUrl?: string
-    type?: string
-    tags?: string[]
-    isActive?: boolean
-  }) => api.post('/admin/farm-tours', data),
-  update: (id: string, data: Record<string, unknown>) => api.put(`/admin/farm-tours/${id}`, data),
-  delete: (id: string) => api.delete(`/admin/farm-tours/${id}`),
 }
 
 // Locations API
 export const locationsApi = {
-  // Public endpoints
-  getAll: () => api.get('/locations'),
-  getMain: () => api.get('/locations/main'),
-  getById: (id: string) => api.get(`/locations/${id}`),
-
-  // Admin endpoints
-  getAllAdmin: () => api.get('/admin/locations'),
-  create: (data: {
-    name: string
-    title?: string
-    address: string
-    landmark?: string
-    phone?: string
-    lineId?: string
-    hours?: string
-    closedDays?: string
-    parking?: string
-    publicTransport?: string
-    features?: string[]
-    specialties?: string[]
-    lat?: number
-    lng?: number
-    image?: string
-    isMain?: boolean
-    isActive?: boolean
-  }) => api.post('/admin/locations', data),
-  update: (id: string, data: Record<string, unknown>) => api.put(`/admin/locations/${id}`, data),
-  delete: (id: string) => api.delete(`/admin/locations/${id}`),
+  getAll: () => api.get<Location[]>('/locations'),
 }
 
 // Schedules API
 export const schedulesApi = {
-  // Public endpoints
-  getAll: () => api.get('/schedules'),
-  getUpcoming: () => api.get('/schedules/upcoming'),
+  getAll: () => api.get<Schedule[]>('/schedules'),
+  getUpcoming: () => api.get<Schedule[]>('/schedules/upcoming'),
   getByMonth: (year: number, month: number) =>
-    api.get('/schedules/month', { params: { year, month } }),
-  getById: (id: string) => api.get(`/schedules/${id}`),
-
-  // Admin endpoints
-  getAllAdmin: () => api.get('/admin/schedules'),
-  create: (data: {
-    title: string
-    location: string
-    date: string
-    time: string
-    status?: string
-    products?: string[]
-    description?: string
-    contact?: string
-    specialOffer?: string
-    weatherNote?: string
-    isActive?: boolean
-  }) => api.post('/admin/schedules', data),
-  update: (id: string, data: Record<string, unknown>) => api.put(`/admin/schedules/${id}`, data),
-  delete: (id: string) => api.delete(`/admin/schedules/${id}`),
+    api.get<Schedule[]>('/schedules/month', { params: { year, month } }),
 }
 
 // 前端付款方式到後端的映射

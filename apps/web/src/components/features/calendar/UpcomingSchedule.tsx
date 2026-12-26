@@ -1,7 +1,7 @@
 import { Calendar, MapPin, Clock, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUpcomingSchedule } from '@/hooks/useSchedule'
-import type { ScheduleItem } from '@/types/schedule'
+import type { Schedule } from '@haude/types'
 
 interface UpcomingScheduleProps {
   /** 最大顯示數量 */
@@ -9,7 +9,7 @@ interface UpcomingScheduleProps {
   /** 自訂類名 */
   className?: string
   /** 點擊項目時的回調 */
-  onItemClick?: (item: ScheduleItem) => void
+  onItemClick?: (item: Schedule) => void
 }
 
 /**

@@ -13,41 +13,11 @@ import {
   Navigation,
 } from 'lucide-react'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
-
-// 圖片資料型別
-export interface LocationImageData {
-  id: string
-  storageUrl: string
-  altText?: string
-  displayPosition: number
-}
-
-// 地點資料型別（從 Server Component 傳入）
-export interface LocationData {
-  id: string
-  name: string
-  title?: string
-  address: string
-  landmark?: string
-  phone?: string
-  lineId?: string
-  hours?: string
-  closedDays?: string
-  parking?: string
-  publicTransport?: string
-  features?: string[]
-  specialties?: string[]
-  coordinates?: {
-    lat: number
-    lng: number
-  }
-  image?: string
-  images?: LocationImageData[]
-  isMain?: boolean
-}
+import { getCoordinates } from '@/lib/location-coordinates'
+import type { Location } from '@haude/types'
 
 interface LocationDetailClientProps {
-  location: LocationData
+  location: Location
 }
 
 /**
@@ -57,8 +27,9 @@ interface LocationDetailClientProps {
  */
 export function LocationDetailClient({ location }: LocationDetailClientProps) {
   // Google Maps 導航連結
-  const googleMapsUrl = location.coordinates
-    ? `https://www.google.com/maps/dir/?api=1&destination=${location.coordinates.lat},${location.coordinates.lng}`
+  const coordinates = getCoordinates(location)
+  const googleMapsUrl = coordinates
+    ? `https://www.google.com/maps/dir/?api=1&destination=${coordinates.lat},${coordinates.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`
 
   return (

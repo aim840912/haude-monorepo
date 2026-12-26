@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { Location } from '@/types/location'
+import { getCoordinates } from '@/lib/location-coordinates'
+import type { Location } from '@haude/types'
 import { MapPin, Phone, Clock, Navigation } from 'lucide-react'
 
 // 自訂標記圖示
@@ -41,8 +42,9 @@ function MapBounds({ locations }: { locations: Location[] }) {
 
     const bounds = L.latLngBounds(
       locations
-        .filter((loc) => loc.coordinates?.lat && loc.coordinates?.lng)
-        .map((loc) => [loc.coordinates.lat, loc.coordinates.lng] as [number, number])
+        .map(getCoordinates)
+        .filter((c) => c !== null)
+        .map((c) => [c.lat, c.lng] as [number, number])
     )
 
     if (bounds.isValid()) {
@@ -95,11 +97,8 @@ export function LocationMapClient({
   const defaultCenter: [number, number] = [23.97, 120.97]
 
   // 計算初始中心
-  const initialCenter =
-    center ||
-    ((locations.length > 0 && locations[0].coordinates?.lat && locations[0].coordinates?.lng
-      ? [locations[0].coordinates.lat, locations[0].coordinates.lng]
-      : defaultCenter) as [number, number])
+  const first = locations.length > 0 ? getCoordinates(locations[0]) : null
+  const initialCenter = center || (first ? ([first.lat, first.lng] as [number, number]) : defaultCenter)
 
   if (!isMounted) {
     return (
@@ -125,7 +124,8 @@ export function LocationMapClient({
       {center && <MapCenter center={center} zoom={zoom} />}
 
       {locations.map((location) => {
-        if (!location.coordinates?.lat || !location.coordinates?.lng) return null
+        const coordinates = getCoordinates(location)
+        if (!coordinates) return null
 
         const isSelected = selectedLocation?.id === location.id
         const icon = createCustomIcon(isSelected)
@@ -133,7 +133,7 @@ export function LocationMapClient({
         return (
           <Marker
             key={location.id}
-            position={[location.coordinates.lat, location.coordinates.lng]}
+            position={[coordinates.lat, coordinates.lng]}
             icon={icon}
             eventHandlers={{
               click: () => onLocationSelect?.(location),
@@ -169,7 +169,7 @@ export function LocationMapClient({
 
                   <div className="flex gap-2">
                     <a
-                      href={`https://www.google.com/maps/dir/?api=1&destination=${location.coordinates.lat},${location.coordinates.lng}`}
+                      href={`https://www.google.com/maps/dir/?api=1&destination=${coordinates.lat},${coordinates.lng}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 px-3 py-1.5 bg-[#1b5e20] text-white

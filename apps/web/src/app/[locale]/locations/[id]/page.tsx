@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { LocationDetailClient, type LocationData } from './LocationDetailClient'
+import type { Location } from '@haude/types'
+import { LocationDetailClient } from './LocationDetailClient'
 import { LocalBusinessSchema, BreadcrumbSchema } from '@/components/seo'
 import { API_URL } from '@/lib/api-url'
 import { fetchDetail } from '@/lib/fetch-detail'
@@ -13,9 +14,9 @@ interface LocationDetailPageProps {
 /**
  * 從 API 獲取地點資料
  */
-function getLocation(id: string): Promise<LocationData | null> {
+function getLocation(id: string): Promise<Location | null> {
   // 5 分鐘快取（據點資料較少變動）
-  return fetchDetail<LocationData>(`${API_URL}/locations/${id}`, 300)
+  return fetchDetail<Location>(`${API_URL}/locations/${id}`, 300)
 }
 
 /**
@@ -91,17 +92,10 @@ export default async function LocationDetailPage({ params }: LocationDetailPageP
     { name: location.title || location.name, url: `/locations/${id}` },
   ]
 
-  // 轉換座標格式給 Schema
-  const schemaLocation = {
-    ...location,
-    lat: location.coordinates?.lat,
-    lng: location.coordinates?.lng,
-  }
-
   return (
     <>
       {/* JSON-LD 結構化資料 */}
-      <LocalBusinessSchema location={schemaLocation} />
+      <LocalBusinessSchema location={location} />
       <BreadcrumbSchema items={breadcrumbs} />
 
       {/* 頁面內容 */}

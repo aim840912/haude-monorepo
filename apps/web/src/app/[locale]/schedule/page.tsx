@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ScheduleCalendar, UpcomingSchedule } from '@/components/features/calendar'
 import { Breadcrumb } from '@/components/ui/navigation'
-import type { ScheduleItem } from '@/types/schedule'
+import type { Schedule } from '@haude/types'
 
 /**
  * 日程頁面
@@ -14,14 +14,14 @@ import type { ScheduleItem } from '@/types/schedule'
  */
 export default function SchedulePage() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
-  const [selectedEvents, setSelectedEvents] = useState<ScheduleItem[]>([])
+  const [selectedEvents, setSelectedEvents] = useState<Schedule[]>([])
 
-  const handleDateClick = (date: string, events: ScheduleItem[]) => {
+  const handleDateClick = (date: string, events: Schedule[]) => {
     setSelectedDate(date)
     setSelectedEvents(events)
   }
 
-  const handleEventClick = (_event: ScheduleItem) => {
+  const handleEventClick = (_event: Schedule) => {
     // TODO: 導航到活動詳情或顯示 Modal
   }
 

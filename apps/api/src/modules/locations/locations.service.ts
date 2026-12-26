@@ -7,7 +7,6 @@ import {
   CreateLocationImageDto,
   UpdateLocationImageDto,
 } from './dto';
-import { Prisma } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import { imageExtension } from '@/common/utils/image-extension';
 
@@ -128,27 +127,7 @@ export class LocationsService {
       });
     }
 
-    const data: Prisma.LocationCreateInput = {
-      name: dto.name,
-      title: dto.title,
-      address: dto.address,
-      landmark: dto.landmark,
-      phone: dto.phone,
-      lineId: dto.lineId,
-      hours: dto.hours,
-      closedDays: dto.closedDays,
-      parking: dto.parking,
-      publicTransport: dto.publicTransport,
-      features: dto.features || [],
-      specialties: dto.specialties || [],
-      lat: dto.lat,
-      lng: dto.lng,
-      image: dto.image,
-      isMain: dto.isMain ?? false,
-      isActive: dto.isActive ?? true,
-    };
-
-    return this.prisma.location.create({ data });
+    return this.prisma.location.create({ data: dto });
   }
 
   /**
@@ -165,32 +144,8 @@ export class LocationsService {
       });
     }
 
-    const data: Prisma.LocationUpdateInput = {};
-
-    if (dto.name !== undefined) data.name = dto.name;
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.address !== undefined) data.address = dto.address;
-    if (dto.landmark !== undefined) data.landmark = dto.landmark;
-    if (dto.phone !== undefined) data.phone = dto.phone;
-    if (dto.lineId !== undefined) data.lineId = dto.lineId;
-    if (dto.hours !== undefined) data.hours = dto.hours;
-    if (dto.closedDays !== undefined) data.closedDays = dto.closedDays;
-    if (dto.parking !== undefined) data.parking = dto.parking;
-    if (dto.publicTransport !== undefined)
-      data.publicTransport = dto.publicTransport;
-    if (dto.features !== undefined) data.features = dto.features;
-    if (dto.specialties !== undefined) data.specialties = dto.specialties;
-    if (dto.lat !== undefined) data.lat = dto.lat;
-    if (dto.lng !== undefined) data.lng = dto.lng;
-    if (dto.image !== undefined) data.image = dto.image;
-    if (dto.isMain !== undefined) data.isMain = dto.isMain;
-    if (dto.isActive !== undefined) data.isActive = dto.isActive;
-    if (dto.isDraft !== undefined) data.isDraft = dto.isDraft;
-
-    return this.prisma.location.update({
-      where: { id },
-      data,
-    });
+    // The ValidationPipe whitelist already dropped unknown fields; Prisma skips undefined ones
+    return this.prisma.location.update({ where: { id }, data: dto });
   }
 
   /**

@@ -4,7 +4,7 @@ import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
-import type { FarmTour } from '@/types/farm-tour'
+import type { FarmTour } from '@haude/types'
 
 interface FarmTourCardProps {
   tour: FarmTour

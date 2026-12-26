@@ -6,13 +6,7 @@ import {
   IsEnum,
   IsDateString,
 } from 'class-validator';
-
-export enum ScheduleStatus {
-  upcoming = 'upcoming',
-  ongoing = 'ongoing',
-  completed = 'completed',
-  cancelled = 'cancelled',
-}
+import { ScheduleStatus } from '@prisma/client';
 
 export class CreateScheduleDto {
   @IsString()

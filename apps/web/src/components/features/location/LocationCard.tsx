@@ -2,7 +2,7 @@ import Image from 'next/image'
 import { MapPin, Phone, Clock, Car } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
-import type { Location } from '@/types/location'
+import type { Location } from '@haude/types'
 
 interface LocationCardProps {
   location: Location

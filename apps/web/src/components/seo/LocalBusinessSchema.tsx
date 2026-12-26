@@ -10,19 +10,11 @@
  */
 
 import { safeJsonLd } from '@/lib/json-ld'
+import { getCoordinates } from '@/lib/location-coordinates'
+import type { Location } from '@haude/types'
 
 interface LocalBusinessSchemaProps {
-  location: {
-    id: string
-    name: string
-    title?: string
-    address: string
-    phone?: string
-    hours?: string
-    lat?: number
-    lng?: number
-    image?: string
-  }
+  location: Location
 }
 
 export function LocalBusinessSchema({ location }: LocalBusinessSchemaProps) {
@@ -58,11 +50,12 @@ export function LocalBusinessSchema({ location }: LocalBusinessSchemaProps) {
   }
 
   // 地理座標
-  if (location.lat && location.lng) {
+  const coordinates = getCoordinates(location)
+  if (coordinates) {
     schema.geo = {
       '@type': 'GeoCoordinates',
-      latitude: location.lat,
-      longitude: location.lng,
+      latitude: coordinates.lat,
+      longitude: coordinates.lng,
     }
   }
 

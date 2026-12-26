@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
-import type { CreateFarmTourBookingDto } from '@/types/farm-tour'
+import type { CreateFarmTourBookingData } from '@haude/types'
 
-export type BookingDetails = Omit<CreateFarmTourBookingDto, 'tourId'>
+export type BookingDetails = Omit<CreateFarmTourBookingData, 'tourId'>
 
 interface BookingFormProps {
   defaultName: string

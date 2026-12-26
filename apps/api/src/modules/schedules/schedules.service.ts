@@ -16,7 +16,10 @@ export class SchedulesService {
    */
   async findAll() {
     return this.prisma.schedule.findMany({
-      where: { isActive: true },
+      where: {
+        isActive: true,
+        status: { not: ScheduleStatus.cancelled },
+      },
       orderBy: { date: 'asc' },
     });
   }
@@ -31,6 +34,7 @@ export class SchedulesService {
     return this.prisma.schedule.findMany({
       where: {
         isActive: true,
+        status: { not: ScheduleStatus.cancelled },
         date: { gte: today },
       },
       orderBy: { date: 'asc' },
@@ -77,6 +81,7 @@ export class SchedulesService {
     return this.prisma.schedule.findMany({
       where: {
         isActive: true,
+        status: { not: ScheduleStatus.cancelled },
         date: {
           gte: startDate,
           lte: endDate,
@@ -104,17 +109,8 @@ export class SchedulesService {
    */
   async create(dto: CreateScheduleDto) {
     const data: Prisma.ScheduleCreateInput = {
-      title: dto.title,
-      location: dto.location,
+      ...dto,
       date: new Date(dto.date),
-      time: dto.time,
-      status: (dto.status as ScheduleStatus) || ScheduleStatus.upcoming,
-      products: dto.products || [],
-      description: dto.description,
-      contact: dto.contact,
-      specialOffer: dto.specialOffer,
-      weatherNote: dto.weatherNote,
-      isActive: dto.isActive ?? true,
     };
 
     return this.prisma.schedule.create({ data });
@@ -126,19 +122,11 @@ export class SchedulesService {
   async update(id: string, dto: UpdateScheduleDto) {
     await this.findOne(id);
 
-    const data: Prisma.ScheduleUpdateInput = {};
-
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.location !== undefined) data.location = dto.location;
-    if (dto.date !== undefined) data.date = new Date(dto.date);
-    if (dto.time !== undefined) data.time = dto.time;
-    if (dto.status !== undefined) data.status = dto.status as ScheduleStatus;
-    if (dto.products !== undefined) data.products = dto.products;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.contact !== undefined) data.contact = dto.contact;
-    if (dto.specialOffer !== undefined) data.specialOffer = dto.specialOffer;
-    if (dto.weatherNote !== undefined) data.weatherNote = dto.weatherNote;
-    if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    // The ValidationPipe whitelist already dropped unknown fields; Prisma skips undefined ones
+    const data: Prisma.ScheduleUpdateInput = {
+      ...dto,
+      date: dto.date && new Date(dto.date),
+    };
 
     return this.prisma.schedule.update({
       where: { id },

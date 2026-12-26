@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import type { Location } from '@/types/location'
+import { getCoordinates } from '@/lib/location-coordinates'
+import type { Location } from '@haude/types'
 
 interface GeoPosition {
   lat: number
@@ -135,16 +136,11 @@ export function useNearbyLocations(
   // 計算附近據點
   const nearbyLocations = userPosition
     ? locations
-        .filter((loc) => loc.coordinates?.lat != null && loc.coordinates?.lng != null)
-        .map((loc) => ({
-          ...loc,
-          distance: calculateDistance(
-            userPosition.lat,
-            userPosition.lng,
-            loc.coordinates!.lat,
-            loc.coordinates!.lng
-          ),
-        }))
+        .flatMap((loc) => {
+          const c = getCoordinates(loc)
+          if (!c) return []
+          return { ...loc, distance: calculateDistance(userPosition.lat, userPosition.lng, c.lat, c.lng) }
+        })
         .filter((loc) => loc.distance <= radiusKm)
         .sort((a, b) => a.distance - b.distance)
     : []

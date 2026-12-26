@@ -4,12 +4,8 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { SupabaseService } from '@/common/supabase';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
-import { FarmTourStatus } from '@prisma/client';
-import {
-  CreateFarmTourDto,
-  FarmTourStatus as DtoFarmTourStatus,
-  FarmTourType,
-} from './dto/create-farm-tour.dto';
+import { FarmTourStatus, FarmTourType } from '@prisma/client';
+import { CreateFarmTourDto } from './dto/create-farm-tour.dto';
 
 // Mock uuid to avoid ESM issues
 jest.mock('uuid', () => ({
@@ -204,7 +200,7 @@ describe('FarmToursService', () => {
       price: 500,
       maxParticipants: 20,
       location: '南投茶園',
-      status: DtoFarmTourStatus.upcoming,
+      status: FarmTourStatus.upcoming,
       type: FarmTourType.tour,
     };
 

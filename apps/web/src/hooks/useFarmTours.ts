@@ -5,7 +5,7 @@
 import axios from 'axios'
 import { useState, useEffect, useCallback } from 'react'
 import { farmToursApi } from '@/services/api'
-import type { FarmTour, FarmTourBooking, CreateFarmTourBookingDto } from '@/types/farm-tour'
+import type { FarmTour, FarmTourBooking, CreateFarmTourBookingData } from '@haude/types'
 
 interface UseFarmToursReturn {
   tours: FarmTour[]
@@ -95,7 +95,7 @@ interface UseFarmTourBookingReturn {
   isLoading: boolean
   isSubmitting: boolean
   error: string | null
-  createBooking: (data: CreateFarmTourBookingDto) => Promise<FarmTourBooking | null>
+  createBooking: (data: CreateFarmTourBookingData) => Promise<FarmTourBooking | null>
   cancelBooking: (bookingId: string) => Promise<boolean>
   refetch: () => Promise<void>
 }
@@ -132,7 +132,7 @@ export function useFarmTourBooking(options: UseFarmTourBookingOptions = {}): Use
     }
   }, [autoFetch, fetchBookings])
 
-  const createBooking = useCallback(async (data: CreateFarmTourBookingDto): Promise<FarmTourBooking | null> => {
+  const createBooking = useCallback(async (data: CreateFarmTourBookingData): Promise<FarmTourBooking | null> => {
     setIsSubmitting(true)
     setError(null)
     try {

@@ -4,10 +4,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { schedulesApi } from '@/services/api'
-import type { ScheduleItem } from '@/types/schedule'
+import type { Schedule } from '@haude/types'
 
 interface UseScheduleReturn {
-  schedules: ScheduleItem[]
+  schedules: Schedule[]
   isLoading: boolean
   error: string | null
   refetch: () => Promise<void>
@@ -17,7 +17,7 @@ interface UseScheduleReturn {
  * 取得所有日程
  */
 export function useSchedule(): UseScheduleReturn {
-  const [schedules, setSchedules] = useState<ScheduleItem[]>([])
+  const [schedules, setSchedules] = useState<Schedule[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,7 +45,7 @@ export function useSchedule(): UseScheduleReturn {
  * 取得即將到來的日程
  */
 export function useUpcomingSchedule(): UseScheduleReturn {
-  const [schedules, setSchedules] = useState<ScheduleItem[]>([])
+  const [schedules, setSchedules] = useState<Schedule[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -70,7 +70,7 @@ export function useUpcomingSchedule(): UseScheduleReturn {
 }
 
 interface UseScheduleCalendarReturn {
-  schedules: ScheduleItem[]
+  schedules: Schedule[]
   isLoading: boolean
   error: string | null
   currentMonth: { year: number; month: number }
@@ -89,7 +89,7 @@ export function useScheduleCalendar(): UseScheduleCalendarReturn {
     year: now.getFullYear(),
     month: now.getMonth() + 1,
   })
-  const [schedules, setSchedules] = useState<ScheduleItem[]>([])
+  const [schedules, setSchedules] = useState<Schedule[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 

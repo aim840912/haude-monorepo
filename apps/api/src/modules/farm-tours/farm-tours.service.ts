@@ -14,7 +14,7 @@ import {
   CreateFarmTourImageDto,
   UpdateFarmTourImageDto,
 } from './dto';
-import { Prisma, FarmTourStatus, FarmTourType } from '@prisma/client';
+import { Prisma, FarmTourStatus } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import { imageExtension } from '@/common/utils/image-extension';
 import { taiwanToday } from '@/common/utils/taiwan-date';
@@ -135,19 +135,8 @@ export class FarmToursService {
    */
   async create(dto: CreateFarmTourDto) {
     const data: Prisma.FarmTourCreateInput = {
-      name: dto.name,
-      description: dto.description,
+      ...dto,
       date: new Date(dto.date),
-      startTime: dto.startTime,
-      endTime: dto.endTime,
-      price: dto.price,
-      maxParticipants: dto.maxParticipants,
-      location: dto.location,
-      imageUrl: dto.imageUrl,
-      status: dto.status as FarmTourStatus,
-      type: dto.type as FarmTourType,
-      tags: dto.tags || [],
-      isActive: dto.isActive ?? true,
     };
 
     return this.prisma.farmTour.create({ data });
@@ -161,29 +150,19 @@ export class FarmToursService {
 
     // Drafts start with these empty; publishing one would list a tour with no time or place
     if (dto.isDraft === false) {
-      const merged = { ...tour, ...dto };
-      if (!merged.startTime || !merged.endTime || !merged.location) {
+      const startTime = dto.startTime ?? tour.startTime;
+      const endTime = dto.endTime ?? tour.endTime;
+      const location = dto.location ?? tour.location;
+      if (!startTime || !endTime || !location) {
         throw new BadRequestException('請先填寫時間與地點再發布');
       }
     }
 
-    const data: Prisma.FarmTourUpdateInput = {};
-
-    if (dto.name !== undefined) data.name = dto.name;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.date !== undefined) data.date = new Date(dto.date);
-    if (dto.startTime !== undefined) data.startTime = dto.startTime;
-    if (dto.endTime !== undefined) data.endTime = dto.endTime;
-    if (dto.price !== undefined) data.price = dto.price;
-    if (dto.maxParticipants !== undefined)
-      data.maxParticipants = dto.maxParticipants;
-    if (dto.location !== undefined) data.location = dto.location;
-    if (dto.imageUrl !== undefined) data.imageUrl = dto.imageUrl;
-    if (dto.status !== undefined) data.status = dto.status as FarmTourStatus;
-    if (dto.type !== undefined) data.type = dto.type as FarmTourType;
-    if (dto.tags !== undefined) data.tags = dto.tags;
-    if (dto.isActive !== undefined) data.isActive = dto.isActive;
-    if (dto.isDraft !== undefined) data.isDraft = dto.isDraft;
+    // The ValidationPipe whitelist already dropped unknown fields; Prisma skips undefined ones
+    const data: Prisma.FarmTourUpdateInput = {
+      ...dto,
+      date: dto.date && new Date(dto.date),
+    };
 
     return this.prisma.farmTour.update({
       where: { id },

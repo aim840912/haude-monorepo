@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SchedulesService } from './schedules.service';
 import { PrismaService } from '@/prisma/prisma.service';
 import { NotFoundException } from '@nestjs/common';
-import { ScheduleStatus } from './dto/create-schedule.dto';
+import { ScheduleStatus } from '@prisma/client';
 
 describe('SchedulesService', () => {
   let service: SchedulesService;
@@ -46,12 +46,14 @@ describe('SchedulesService', () => {
           id: 'sch-1',
           title: '市集 A',
           isActive: true,
+          status: { not: ScheduleStatus.cancelled },
           date: new Date('2024-01-15'),
         },
         {
           id: 'sch-2',
           title: '市集 B',
           isActive: true,
+          status: { not: ScheduleStatus.cancelled },
           date: new Date('2024-01-20'),
         },
       ];
@@ -61,7 +63,10 @@ describe('SchedulesService', () => {
 
       expect(result).toEqual(mockSchedules);
       expect(mockPrismaService.schedule.findMany).toHaveBeenCalledWith({
-        where: { isActive: true },
+        where: {
+          isActive: true,
+          status: { not: ScheduleStatus.cancelled },
+        },
         orderBy: { date: 'asc' },
       });
     });
@@ -80,6 +85,7 @@ describe('SchedulesService', () => {
       expect(mockPrismaService.schedule.findMany).toHaveBeenCalledWith({
         where: {
           isActive: true,
+          status: { not: ScheduleStatus.cancelled },
           date: { gte: expect.any(Date) },
         },
         orderBy: { date: 'asc' },
@@ -149,6 +155,7 @@ describe('SchedulesService', () => {
       expect(mockPrismaService.schedule.findMany).toHaveBeenCalledWith({
         where: {
           isActive: true,
+          status: { not: ScheduleStatus.cancelled },
           date: {
             gte: new Date(2024, 0, 1), // 一月一日
             lte: new Date(2024, 1, 0), // 一月最後一天
@@ -166,6 +173,7 @@ describe('SchedulesService', () => {
       expect(mockPrismaService.schedule.findMany).toHaveBeenCalledWith({
         where: {
           isActive: true,
+          status: { not: ScheduleStatus.cancelled },
           date: {
             gte: new Date(2024, 11, 1), // 十二月一日
             lte: new Date(2025, 0, 0), // 十二月最後一天
@@ -225,8 +233,6 @@ describe('SchedulesService', () => {
           location: createDto.location,
           date: new Date(createDto.date),
           time: createDto.time,
-          status: ScheduleStatus.upcoming,
-          isActive: true,
         }),
       });
     });

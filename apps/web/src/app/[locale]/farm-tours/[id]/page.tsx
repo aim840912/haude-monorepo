@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { FarmTourDetailClient, type FarmTourData } from './FarmTourDetailClient'
+import type { FarmTour } from '@haude/types'
+import { FarmTourDetailClient } from './FarmTourDetailClient'
 import { EventSchema, BreadcrumbSchema } from '@/components/seo'
 import { API_URL } from '@/lib/api-url'
 import { fetchDetail } from '@/lib/fetch-detail'
@@ -14,8 +15,8 @@ interface FarmTourDetailPageProps {
 /**
  * 從 API 獲取農場體驗資料
  */
-function getFarmTour(id: string): Promise<FarmTourData | null> {
-  return fetchDetail<FarmTourData>(`${API_URL}/farm-tours/${id}`, 60)
+function getFarmTour(id: string): Promise<FarmTour | null> {
+  return fetchDetail<FarmTour>(`${API_URL}/farm-tours/${id}`, 60)
 }
 
 /**

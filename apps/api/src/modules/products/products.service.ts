@@ -190,18 +190,8 @@ export class ProductsService {
    */
   async create(dto: CreateProductDto) {
     const data: Prisma.ProductCreateInput = {
-      name: dto.name,
-      description: dto.description,
-      category: dto.category,
-      price: dto.price,
-      priceUnit: dto.priceUnit,
-      unitQuantity: dto.unitQuantity,
-      originalPrice: dto.originalPrice,
-      isOnSale: dto.isOnSale ?? false,
+      ...dto,
       saleEndDate: dto.saleEndDate ? new Date(dto.saleEndDate) : null,
-      stock: dto.stock,
-      isActive: dto.isActive ?? true,
-      isReviewsVisible: dto.isReviewsVisible ?? true,
     };
 
     return this.prisma.product.create({
@@ -217,24 +207,17 @@ export class ProductsService {
     // 確認產品存在
     await this.findOne(id);
 
-    const data: Prisma.ProductUpdateInput = {};
-
-    if (dto.name !== undefined) data.name = dto.name;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.category !== undefined) data.category = dto.category;
-    if (dto.price !== undefined) data.price = dto.price;
-    if (dto.priceUnit !== undefined) data.priceUnit = dto.priceUnit;
-    if (dto.unitQuantity !== undefined) data.unitQuantity = dto.unitQuantity;
-    if (dto.originalPrice !== undefined) data.originalPrice = dto.originalPrice;
-    if (dto.isOnSale !== undefined) data.isOnSale = dto.isOnSale;
-    if (dto.saleEndDate !== undefined) {
-      data.saleEndDate = dto.saleEndDate ? new Date(dto.saleEndDate) : null;
-    }
-    if (dto.stock !== undefined) data.stock = dto.stock;
-    if (dto.isActive !== undefined) data.isActive = dto.isActive;
-    if (dto.isDraft !== undefined) data.isDraft = dto.isDraft;
-    if (dto.isReviewsVisible !== undefined)
-      data.isReviewsVisible = dto.isReviewsVisible;
+    // The ValidationPipe whitelist already dropped unknown fields; Prisma skips undefined ones
+    const data: Prisma.ProductUpdateInput = {
+      ...dto,
+      // undefined = leave as is, empty = clear it
+      saleEndDate:
+        dto.saleEndDate === undefined
+          ? undefined
+          : dto.saleEndDate
+            ? new Date(dto.saleEndDate)
+            : null,
+    };
 
     const updated = await this.prisma.product.update({
       where: { id },

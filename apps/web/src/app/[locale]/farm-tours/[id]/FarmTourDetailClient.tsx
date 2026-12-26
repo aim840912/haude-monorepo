@@ -17,29 +17,12 @@ import { useAuthStore } from '@/stores/authStore'
 import { BookingForm, type BookingDetails } from '@/components/features/farm-tour/BookingForm'
 import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
-
-// 農場體驗資料型別（從 Server Component 傳入）
-export interface FarmTourData {
-  id: string
-  name: string
-  description: string
-  date: string
-  startTime: string
-  endTime: string
-  price: number
-  maxParticipants: number
-  currentParticipants: number
-  location: string
-  imageUrl?: string
-  status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
-  type: 'harvest' | 'workshop' | 'tour' | 'tasting'
-  tags?: string[]
-}
+import type { FarmTour } from '@haude/types'
 
 interface FarmTourDetailClientProps {
-  tour: FarmTourData
+  tour: FarmTour
   /** Status when the HTML was generated; the page is cached, so it can be out of date */
-  initialStatus: FarmTourData['status']
+  initialStatus: FarmTour['status']
 }
 
 const subscribeNever = () => () => {}

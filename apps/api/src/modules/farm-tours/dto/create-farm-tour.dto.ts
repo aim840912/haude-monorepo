@@ -8,20 +8,7 @@ import {
   IsDateString,
   Min,
 } from 'class-validator';
-
-export enum FarmTourType {
-  harvest = 'harvest',
-  workshop = 'workshop',
-  tour = 'tour',
-  tasting = 'tasting',
-}
-
-export enum FarmTourStatus {
-  upcoming = 'upcoming',
-  ongoing = 'ongoing',
-  completed = 'completed',
-  cancelled = 'cancelled',
-}
+import { FarmTourStatus, FarmTourType } from '@prisma/client';
 
 export class CreateFarmTourDto {
   @IsString()

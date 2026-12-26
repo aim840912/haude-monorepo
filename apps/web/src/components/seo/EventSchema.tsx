@@ -23,7 +23,7 @@ interface EventSchemaProps {
     price: number
     maxParticipants: number
     location: string
-    imageUrl?: string
+    imageUrl?: string | null
   }
   /** 票券有效起始日（可選，預設為活動日期）*/
   validFrom?: string

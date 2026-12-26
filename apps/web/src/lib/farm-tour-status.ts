@@ -1,4 +1,4 @@
-import type { FarmTour } from '@/types/farm-tour'
+import type { FarmTour } from '@haude/types'
 
 const TAIWAN_OFFSET_MS = 8 * 60 * 60 * 1000
 
