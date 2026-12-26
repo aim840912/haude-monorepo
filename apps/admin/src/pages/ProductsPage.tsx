@@ -35,7 +35,8 @@ export function ProductsPage() {
     product.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  if (isLoading) {
+  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
+  if (isLoading && products.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
@@ -219,7 +220,7 @@ export function ProductsPage() {
           isLoading={isUpdating}
           onClose={() => {
             setEditingProduct(null)
-            refetch() // 重新載入產品列表
+            refetch() // Image uploads and deletes bypass the hook; the editor reads images from this list
           }}
           onUpdate={updateProduct}
           onDelete={deleteProduct}

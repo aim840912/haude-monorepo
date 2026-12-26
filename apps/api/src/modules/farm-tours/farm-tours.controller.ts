@@ -51,7 +51,7 @@ export class FarmToursController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.farmToursService.findOne(id);
+    return this.farmToursService.findOnePublic(id);
   }
 
   // 需要登入的操作（覆蓋 class 層級的 @Cacheable）

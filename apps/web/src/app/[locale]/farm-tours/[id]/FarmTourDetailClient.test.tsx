@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { render, screen } from '@testing-library/react'
 import { FarmTourDetailClient, type FarmTourData } from './FarmTourDetailClient'
 import { farmToursApi } from '@/services/api'
@@ -38,6 +39,19 @@ describe('FarmTourDetailClient', () => {
     render(<FarmTourDetailClient tour={cachedFullTour} initialStatus="upcoming" />)
 
     expect(await screen.findByLabelText('人數')).toHaveAttribute('max', '4')
+  })
+
+  it('行程已下架（404）時不可預約，即使快取頁面還有名額', async () => {
+    const response = { status: 404, data: {}, statusText: '', headers: {}, config: { headers: new AxiosHeaders() } }
+    vi.mocked(farmToursApi.getById).mockRejectedValue(
+      new AxiosError('Not Found', undefined, undefined, undefined, response as AxiosResponse)
+    )
+
+    render(
+      <FarmTourDetailClient tour={{ ...cachedFullTour, currentParticipants: 5 }} initialStatus="upcoming" />
+    )
+
+    expect(await screen.findByRole('button', { name: '無法預約' })).toBeDisabled()
   })
 
   it('拿不到最新資料時沿用快取內容', async () => {

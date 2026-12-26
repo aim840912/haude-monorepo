@@ -110,6 +110,21 @@ describe('Farm Tours API (e2e)', () => {
       expect(response.body.name).toBe('茶園一日遊');
     });
 
+    it('只查詢已上架、非草稿的導覽（下架後直接開網址也看不到）', async () => {
+      const id = '550e8400-e29b-41d4-a716-446655440000';
+      mockPrisma.farmTour.findUnique.mockResolvedValue(
+        createMockFarmTour({ id }),
+      );
+
+      await request(app.getHttpServer())
+        .get(`/api/v1/farm-tours/${id}`)
+        .expect(200);
+
+      expect(mockPrisma.farmTour.findUnique).toHaveBeenCalledWith({
+        where: { id, isActive: true, isDraft: false },
+      });
+    });
+
     it('應該返回 404 當農場導覽不存在', async () => {
       mockPrisma.farmTour.findUnique.mockResolvedValue(null);
 
@@ -355,6 +370,46 @@ describe('Farm Tours API (e2e)', () => {
   });
 
   describe('PUT /admin/farm-tours/:id', () => {
+    it('後台新增流程：儲存草稿時轉為正式資料', async () => {
+      const adminUser = createMockUser({ id: 'admin-1', role: 'ADMIN' });
+      mockPrisma.user.findUnique.mockResolvedValue(adminUser);
+      const id = '550e8400-e29b-41d4-a716-446655440000';
+      mockPrisma.farmTour.findUnique.mockResolvedValue(
+        createMockFarmTour({ id }),
+      );
+      mockPrisma.farmTour.update.mockResolvedValue(createMockFarmTour({ id }));
+
+      await request(app.getHttpServer())
+        .put(`/api/v1/admin/farm-tours/${id}`)
+        .set(authHeader('mock-jwt-token'))
+        .send({ endTime: '12:00', location: '梅山茶園', isDraft: false })
+        .expect(200);
+
+      expect(mockPrisma.farmTour.update).toHaveBeenCalledWith({
+        where: { id },
+        data: { endTime: '12:00', location: '梅山茶園', isDraft: false },
+      });
+    });
+
+    it('沒有時間或地點的草稿不可發布', async () => {
+      const adminUser = createMockUser({ id: 'admin-1', role: 'ADMIN' });
+      mockPrisma.user.findUnique.mockResolvedValue(adminUser);
+      const id = '550e8400-e29b-41d4-a716-446655440000';
+      mockPrisma.farmTour.findUnique.mockResolvedValue({
+        ...createMockFarmTour({ id, startTime: '' }),
+        endTime: '',
+        location: '',
+      });
+
+      await request(app.getHttpServer())
+        .put(`/api/v1/admin/farm-tours/${id}`)
+        .set(authHeader('mock-jwt-token'))
+        .send({ name: '新名稱', isDraft: false })
+        .expect(400);
+
+      expect(mockPrisma.farmTour.update).not.toHaveBeenCalled();
+    });
+
     it('應該更新農場導覽', async () => {
       const adminUser = createMockUser({ id: 'admin-1', role: 'ADMIN' });
       mockPrisma.user.findUnique.mockResolvedValue(adminUser);

@@ -73,7 +73,8 @@ const typeLabels = {
 export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTourDetailClientProps) {
   const router = useRouter()
   // The page HTML can be hours old on a quiet page; seats and status must not be
-  const tour = useFarmTour(cachedTour.id).tour ?? cachedTour
+  const { tour: liveTour, isGone } = useFarmTour(cachedTour.id)
+  const tour = liveTour ?? cachedTour
   // Hydrate with the cached status, then switch to today's without a mismatch
   const status = useSyncExternalStore(
     subscribeNever,
@@ -89,7 +90,7 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
     ? '已預約'
     : status === 'completed'
       ? '已結束'
-      : status !== 'upcoming'
+      : isGone || status !== 'upcoming'
         ? '無法預約'
         : availableSpots <= 0
           ? '已額滿'
@@ -239,7 +240,7 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
                 />
               )}
 
-              {status === 'upcoming' && !bookingSuccess && (
+              {status === 'upcoming' && !isGone && !bookingSuccess && (
                 <p className="mt-3 text-center text-sm text-gray-500">
                   剩餘 {availableSpots} 個名額
                 </p>

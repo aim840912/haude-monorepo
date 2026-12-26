@@ -36,6 +36,7 @@ export const farmToursApi = {
       location?: string
       imageUrl?: string
       status?: 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
+      isActive?: boolean
       type?: 'harvest' | 'workshop' | 'tour' | 'tasting'
       tags?: string[]
     }

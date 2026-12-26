@@ -2,6 +2,16 @@ import { useState, useEffect, useCallback } from 'react'
 import { farmToursApi } from '../services/api'
 import logger from '../lib/logger'
 
+export interface FarmTourBooking {
+  id: string
+  participants: number
+  contactName: string
+  contactPhone: string
+  notes: string | null
+  status: 'pending' | 'confirmed' | 'cancelled'
+  createdAt: string
+}
+
 export interface FarmTour {
   id: string
   name: string
@@ -17,7 +27,10 @@ export interface FarmTour {
   status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
   type: 'harvest' | 'workshop' | 'tour' | 'tasting'
   tags?: string[]
+  isActive?: boolean
   isDraft?: boolean
+  /** Only the admin list includes these */
+  bookings?: FarmTourBooking[]
   createdAt: string
   updatedAt: string
 }
@@ -47,6 +60,7 @@ export interface UpdateFarmTourData {
   location?: string
   imageUrl?: string
   status?: 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
+  isActive?: boolean
   type?: 'harvest' | 'workshop' | 'tour' | 'tasting'
   tags?: string[]
 }
@@ -135,6 +149,7 @@ export function useFarmTours(): UseFarmToursReturn {
       return true
     } catch (err) {
       logger.error('[useFarmTours] 刪除失敗', { error: err })
+      await fetchFarmTours() // A draft whose delete failed must still show up in the list
       return false
     } finally {
       setIsDeleting(false)

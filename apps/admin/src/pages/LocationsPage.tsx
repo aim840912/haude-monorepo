@@ -27,7 +27,8 @@ export function LocationsPage() {
     location.address.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  if (isLoading) {
+  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
+  if (isLoading && locations.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
@@ -211,10 +212,8 @@ export function LocationsPage() {
           location={editingLocation}
           isOpen={!!editingLocation}
           isLoading={isUpdating}
-          onClose={() => {
-            setEditingLocation(null)
-            refetch() // 刷新列表（如果草稿被刪除或保存）
-          }}
+          // No refetch: saving and deleting already do it, and a second one trips the API's 3 requests/second limit
+          onClose={() => setEditingLocation(null)}
           onUpdate={updateLocation}
           onDelete={deleteLocation}
         />

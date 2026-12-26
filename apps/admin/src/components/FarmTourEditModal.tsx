@@ -53,6 +53,7 @@ export function FarmTourEditModal({
     imageUrl: '',
     type: 'tour' as FarmTour['type'],
     status: 'upcoming' as FarmTour['status'],
+    isActive: true,
   })
   const [error, setError] = useState<string | null>(null)
   const [images, setImages] = useState<FarmTourImage[]>([])
@@ -162,6 +163,7 @@ export function FarmTourEditModal({
         imageUrl: farmTour.imageUrl || '',
         type: farmTour.type || 'tour',
         status: farmTour.status || 'upcoming',
+        isActive: farmTour.isActive ?? true,
       })
       setError(null)
       setNewlyUploadedIds([])  // 重置新圖片追蹤
@@ -182,6 +184,7 @@ export function FarmTourEditModal({
         imageUrl: '',
         type: 'tour',
         status: 'upcoming',
+        isActive: true,
       })
       setError(null)
       setImages([])
@@ -202,6 +205,14 @@ export function FarmTourEditModal({
     }
     if (!formData.date) {
       setError('請選擇日期')
+      return
+    }
+    if (!formData.startTime || !formData.endTime) {
+      setError('請填寫開始與結束時間')
+      return
+    }
+    if (!formData.location.trim()) {
+      setError('請填寫地點')
       return
     }
     if (formData.price < 0) {
@@ -244,6 +255,7 @@ export function FarmTourEditModal({
         imageUrl: formData.imageUrl.trim() || undefined,
         type: formData.type,
         status: formData.status,
+        isActive: formData.isActive,
         // 草稿模式提交時，設置 isDraft: false 轉為正式資料
         ...(isDraftMode && { isDraft: false }),
       } as UpdateFarmTourData)
@@ -517,6 +529,19 @@ export function FarmTourEditModal({
                 </div>
               )}
             </div>
+          )}
+
+          {isEditMode && (
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                className="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-green-500"
+                disabled={isLoading}
+              />
+              <span className="text-sm text-gray-700">上架（取消勾選後，網站上看不到也不能預約）</span>
+            </label>
           )}
 
           {/* Actions */}

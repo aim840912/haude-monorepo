@@ -232,6 +232,27 @@ describe('Locations API (e2e)', () => {
   });
 
   describe('PUT /admin/locations/:id', () => {
+    it('後台新增流程：儲存草稿時轉為正式資料', async () => {
+      const adminUser = createMockUser({ id: 'admin-1', role: 'ADMIN' });
+      mockPrisma.user.findUnique.mockResolvedValue(adminUser);
+      const id = '550e8400-e29b-41d4-a716-446655440000';
+      mockPrisma.location.findUnique.mockResolvedValue(
+        createMockLocation({ id }),
+      );
+      mockPrisma.location.update.mockResolvedValue(createMockLocation({ id }));
+
+      await request(app.getHttpServer())
+        .put(`/api/v1/admin/locations/${id}`)
+        .set(authHeader('mock-jwt-token'))
+        .send({ name: '新名稱', isDraft: false })
+        .expect(200);
+
+      expect(mockPrisma.location.update).toHaveBeenCalledWith({
+        where: { id },
+        data: { name: '新名稱', isDraft: false },
+      });
+    });
+
     it('應該更新門市據點', async () => {
       const adminUser = createMockUser({ id: 'admin-1', role: 'ADMIN' });
       mockPrisma.user.findUnique.mockResolvedValue(adminUser);

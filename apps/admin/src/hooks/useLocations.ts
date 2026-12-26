@@ -149,6 +149,7 @@ export function useLocations(): UseLocationsReturn {
       return true
     } catch (err) {
       logger.error('[useLocations] 刪除失敗', { error: err })
+      await fetchLocations() // A draft whose delete failed must still show up in the list
       return false
     } finally {
       setIsDeleting(false)

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Plus, Search, Edit, Trash2, RefreshCw, Calendar, MapPin, Users } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, RefreshCw, Calendar, MapPin, Users, ClipboardList } from 'lucide-react'
 import { useFarmTours, FarmTour } from '../hooks/useFarmTours'
 import { FarmTourEditModal } from '../components/FarmTourEditModal'
+import { FarmTourBookingsModal } from '../components/FarmTourBookingsModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 
 // 狀態標籤樣式
@@ -32,6 +33,7 @@ export function FarmToursPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [editingTour, setEditingTour] = useState<FarmTour | null>(null)
   const [deletingTour, setDeletingTour] = useState<FarmTour | null>(null)
+  const [viewingTour, setViewingTour] = useState<FarmTour | null>(null)
   const [isCreatingDraft, setIsCreatingDraft] = useState(false)
   const { farmTours, isLoading, error, refetch, createDraft, updateFarmTour, deleteFarmTour, isUpdating, isDeleting } = useFarmTours()
 
@@ -51,7 +53,8 @@ export function FarmToursPage() {
     tour.location.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  if (isLoading) {
+  // Only the first load: swapping the page for a spinner on every refetch would remount the open modal
+  if (isLoading && farmTours.length === 0) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
@@ -203,8 +206,23 @@ export function FarmToursPage() {
                     >
                       {statusLabels[tour.status] || tour.status}
                     </span>
+                    {(tour.isDraft || tour.isActive === false) && (
+                      <span className="ml-2 px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">
+                        {tour.isDraft ? '草稿' : '已下架'}
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <button
+                      onClick={() => setViewingTour(tour)}
+                      className="inline-flex items-center gap-1 p-2 text-gray-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                      title="查看預約"
+                    >
+                      <ClipboardList className="w-4 h-4" />
+                      <span className="text-sm">
+                        {tour.bookings?.filter((b) => b.status !== 'cancelled').length ?? 0}
+                      </span>
+                    </button>
                     <button
                       onClick={() => setEditingTour(tour)}
                       className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
@@ -239,13 +257,15 @@ export function FarmToursPage() {
           farmTour={editingTour}
           isOpen={!!editingTour}
           isLoading={isUpdating}
-          onClose={() => {
-            setEditingTour(null)
-            refetch() // 刷新列表（如果草稿被刪除或保存）
-          }}
+          // No refetch: saving and deleting already do it, and a second one trips the API's 3 requests/second limit
+          onClose={() => setEditingTour(null)}
           onUpdate={updateFarmTour}
           onDelete={deleteFarmTour}
         />
+      )}
+
+      {viewingTour && (
+        <FarmTourBookingsModal farmTour={viewingTour} onClose={() => setViewingTour(null)} />
       )}
 
       {/* 刪除確認 Dialog */}

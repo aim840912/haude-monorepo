@@ -64,10 +64,25 @@ export class FarmToursService {
    * 取得單一農場體驗
    */
   async findOne(id: string) {
-    // Never include bookings here: the public GET /farm-tours/:id returns this
-    // as-is, and bookings carry customers' names, phones and notes.
     const tour = await this.prisma.farmTour.findUnique({
       where: { id },
+    });
+
+    if (!tour) {
+      throw new NotFoundException(`農場體驗不存在: ${id}`);
+    }
+
+    return tour;
+  }
+
+  /**
+   * 取得單一農場體驗（公開 API）：下架或草稿一律視為不存在。
+   * findOne 保留給後台與內部使用。
+   */
+  async findOnePublic(id: string) {
+    // Never include bookings here: they carry customers' names, phones and notes.
+    const tour = await this.prisma.farmTour.findUnique({
+      where: { id, isActive: true, isDraft: false },
     });
 
     if (!tour) {
@@ -140,7 +155,15 @@ export class FarmToursService {
    * 更新農場體驗
    */
   async update(id: string, dto: UpdateFarmTourDto) {
-    await this.findOne(id);
+    const tour = await this.findOne(id);
+
+    // Drafts start with these empty; publishing one would list a tour with no time or place
+    if (dto.isDraft === false) {
+      const merged = { ...tour, ...dto };
+      if (!merged.startTime || !merged.endTime || !merged.location) {
+        throw new BadRequestException('請先填寫時間與地點再發布');
+      }
+    }
 
     const data: Prisma.FarmTourUpdateInput = {};
 
@@ -158,6 +181,7 @@ export class FarmToursService {
     if (dto.type !== undefined) data.type = dto.type as FarmTourType;
     if (dto.tags !== undefined) data.tags = dto.tags;
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    if (dto.isDraft !== undefined) data.isDraft = dto.isDraft;
 
     return this.prisma.farmTour.update({
       where: { id },

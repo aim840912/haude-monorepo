@@ -44,6 +44,8 @@ export function useFarmTours(): UseFarmToursReturn {
 
 interface UseFarmTourReturn {
   tour: FarmTour | null
+  /** The API answered 404: the tour is unlisted or deleted (not a network problem) */
+  isGone: boolean
   isLoading: boolean
   error: string | null
 }
@@ -53,6 +55,7 @@ interface UseFarmTourReturn {
  */
 export function useFarmTour(tourId: string | undefined): UseFarmTourReturn {
   const [tour, setTour] = useState<FarmTour | null>(null)
+  const [isGone, setIsGone] = useState(false)
   const [isLoading, setIsLoading] = useState(!!tourId)
   const [error, setError] = useState<string | null>(null)
 
@@ -69,6 +72,7 @@ export function useFarmTour(tourId: string | undefined): UseFarmTourReturn {
           setError('找不到指定的農場體驗')
         }
       } catch (err) {
+        setIsGone(axios.isAxiosError(err) && err.response?.status === 404)
         setError(err instanceof Error ? err.message : '載入失敗')
       } finally {
         setIsLoading(false)
@@ -78,7 +82,7 @@ export function useFarmTour(tourId: string | undefined): UseFarmTourReturn {
     fetchTour()
   }, [tourId])
 
-  return { tour, isLoading, error }
+  return { tour, isGone, isLoading, error }
 }
 
 interface UseFarmTourBookingOptions {

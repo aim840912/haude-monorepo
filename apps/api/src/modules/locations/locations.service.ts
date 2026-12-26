@@ -185,6 +185,7 @@ export class LocationsService {
     if (dto.image !== undefined) data.image = dto.image;
     if (dto.isMain !== undefined) data.isMain = dto.isMain;
     if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    if (dto.isDraft !== undefined) data.isDraft = dto.isDraft;
 
     return this.prisma.location.update({
       where: { id },
