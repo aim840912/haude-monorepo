@@ -11,6 +11,17 @@ export type OrderStatus =
   | 'cancelled'
   | 'refunded'
 
+/** Names shown to customers and staff; colours and icons are in @haude/client/status-display */
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  pending: '待處理',
+  confirmed: '已確認',
+  processing: '處理中',
+  shipped: '已出貨',
+  delivered: '已送達',
+  cancelled: '已取消',
+  refunded: '已退款',
+}
+
 /**
  * Allowed admin status changes. Single source of truth for the API (which
  * rejects anything else) and the admin UI (which only offers these options).
@@ -42,6 +53,14 @@ export function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): bo
 export type PaymentMethod = 'CREDIT' | 'VACC' | 'CVS' | 'WEBATM' | 'STORE_CONTACT'
 
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'expired'
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  pending: '待付款',
+  paid: '已付款',
+  failed: '付款失敗',
+  refunded: '已退款',
+  expired: '已過期',
+}
 
 export interface ShippingAddress {
   name: string

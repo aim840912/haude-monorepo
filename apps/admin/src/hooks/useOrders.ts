@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { ordersApi } from '../services/api'
-import type { OrderStatus } from '@haude/types'
+import type { OrderStatus, PaymentStatus } from '@haude/types'
 import { useApiMutation, useApiQuery } from '../lib/use-api'
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'expired'
 
 export interface Order {
   id: string

@@ -1,4 +1,5 @@
 import { Package, ShoppingCart, Users, TrendingUp, RefreshCw, Clock, UserPlus } from 'lucide-react'
+import { ORDER_STATUS_DISPLAY } from '@haude/client/status-display'
 import { useDashboard } from '../hooks/useDashboard'
 import {
   AnimatedNumber,
@@ -6,28 +7,6 @@ import {
   OrderStatusPieChart,
   TopProductsChart,
 } from '../components/charts'
-
-// 訂單狀態中文名稱
-const orderStatusLabels: Record<string, string> = {
-  pending: '待處理',
-  confirmed: '已確認',
-  processing: '處理中',
-  shipped: '已出貨',
-  delivered: '已送達',
-  cancelled: '已取消',
-  refunded: '已退款',
-}
-
-// 訂單狀態樣式
-const orderStatusStyles: Record<string, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  processing: 'bg-indigo-100 text-indigo-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-red-100 text-red-800',
-  refunded: 'bg-gray-100 text-gray-800',
-}
 
 // 格式化日期
 function formatDate(dateString: string): string {
@@ -136,10 +115,10 @@ export function DashboardPage() {
                       </span>
                       <span
                         className={`px-2 py-0.5 text-xs font-medium rounded-full ${
-                          orderStatusStyles[order.status] || 'bg-gray-100 text-gray-800'
+                          ORDER_STATUS_DISPLAY[order.status].color
                         }`}
                       >
-                        {orderStatusLabels[order.status] || order.status}
+                        {ORDER_STATUS_DISPLAY[order.status].label}
                       </span>
                     </div>
                     <div className="text-sm text-gray-500 mt-1">

@@ -1,3 +1,4 @@
+import { ORDER_STATUS_LABELS } from '@haude/types';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { REVENUE_ORDERS } from '../utils/revenue-orders';
@@ -92,16 +93,6 @@ export class DashboardAnalyticsService {
    * 取得訂單狀態分布（用於圓餅圖）
    */
   async getOrderStatusDistribution() {
-    const statusLabels: Record<string, string> = {
-      pending: '待處理',
-      confirmed: '已確認',
-      processing: '處理中',
-      shipped: '已出貨',
-      delivered: '已送達',
-      cancelled: '已取消',
-      refunded: '已退款',
-    };
-
     const statusCounts = await this.prisma.order.groupBy({
       by: ['status'],
       _count: { status: true },
@@ -110,7 +101,7 @@ export class DashboardAnalyticsService {
     return statusCounts.map((item) => ({
       status: item.status,
       count: item._count.status,
-      label: statusLabels[item.status] || item.status,
+      label: ORDER_STATUS_LABELS[item.status],
     }));
   }
 

@@ -3,9 +3,10 @@ import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CardLink } from '@/components/ui/navigation/CardLink'
 import { getEventStatus } from '@haude/client/event-status'
+import { EVENT_STATUS_DISPLAY } from '@haude/client/status-display'
 import { formatTourDate } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
-import type { FarmTour } from '@haude/types'
+import { FARM_TOUR_TYPE_LABELS, type FarmTour } from '@haude/types'
 
 interface FarmTourCardProps {
   tour: FarmTour
@@ -20,27 +21,6 @@ export function FarmTourCard({ tour, className }: FarmTourCardProps) {
   const isFull = availableSpots <= 0
   const status = getEventStatus(tour)
   const canBook = status === 'upcoming' && !isFull
-
-  const typeLabels: Record<FarmTour['type'], string> = {
-    harvest: '採收體驗',
-    workshop: '手作工坊',
-    tour: '農場導覽',
-    tasting: '品嚐會',
-  }
-
-  const statusColors: Record<FarmTour['status'], string> = {
-    upcoming: 'bg-green-100 text-green-800',
-    ongoing: 'bg-blue-100 text-blue-700',
-    completed: 'bg-gray-100 text-gray-700',
-    cancelled: 'bg-red-100 text-red-700',
-  }
-
-  const statusLabels: Record<FarmTour['status'], string> = {
-    upcoming: '即將舉行',
-    ongoing: '進行中',
-    completed: '已結束',
-    cancelled: '已取消',
-  }
 
   const cardClassName = cn(
     'group relative bg-white rounded-xl overflow-hidden shadow-lg hover:shadow-xl',
@@ -63,15 +43,15 @@ export function FarmTourCard({ tour, className }: FarmTourCardProps) {
 
         {/* 狀態標籤 */}
         <div className="absolute top-3 left-3">
-          <span className={cn('px-3 py-1 rounded-full text-xs font-medium', statusColors[status])}>
-            {statusLabels[status]}
+          <span className={cn('px-3 py-1 rounded-full text-xs font-medium', EVENT_STATUS_DISPLAY[status].color)}>
+            {EVENT_STATUS_DISPLAY[status].label}
           </span>
         </div>
 
         {/* 類型標籤 */}
         <div className="absolute top-3 right-3">
           <span className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium text-gray-700">
-            {typeLabels[tour.type]}
+            {FARM_TOUR_TYPE_LABELS[tour.type]}
           </span>
         </div>
       </div>
@@ -122,7 +102,7 @@ export function FarmTourCard({ tour, className }: FarmTourCardProps) {
                 : 'bg-gray-100 text-gray-400'
             )}
           >
-            {status !== 'upcoming' ? statusLabels[status] : isFull ? '已額滿' : '立即報名'}
+            {status !== 'upcoming' ? EVENT_STATUS_DISPLAY[status].label : isFull ? '已額滿' : '立即報名'}
           </span>
         </div>
 

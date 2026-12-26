@@ -6,6 +6,13 @@ export type UserRole = 'USER' | 'VIP' | 'STAFF' | 'ADMIN'
 
 export type MemberLevel = 'NORMAL' | 'BRONZE' | 'SILVER' | 'GOLD'
 
+export const MEMBER_LEVEL_NAMES: Record<MemberLevel, string> = {
+  NORMAL: '普通會員',
+  BRONZE: '銅卡會員',
+  SILVER: '銀卡會員',
+  GOLD: '金卡會員',
+}
+
 export type PointTransactionType =
   | 'PURCHASE'    // 消費獲得
   | 'BIRTHDAY'    // 生日獎勵

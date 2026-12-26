@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ORDER_STATUS_DISPLAY, PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
 import type { SalesDetailItem } from '../../services/api'
 
 interface SalesTableProps {
@@ -10,32 +11,8 @@ interface SalesTableProps {
   isLoading?: boolean
 }
 
-const statusLabels: Record<string, { label: string; color: string }> = {
-  pending: { label: '待處理', color: 'bg-yellow-100 text-yellow-800' },
-  confirmed: { label: '已確認', color: 'bg-blue-100 text-blue-800' },
-  processing: { label: '處理中', color: 'bg-purple-100 text-purple-800' },
-  shipped: { label: '已出貨', color: 'bg-indigo-100 text-indigo-800' },
-  delivered: { label: '已送達', color: 'bg-green-100 text-green-800' },
-  completed: { label: '已完成', color: 'bg-green-100 text-green-800' },
-  cancelled: { label: '已取消', color: 'bg-red-100 text-red-800' },
-  refunded: { label: '已退款', color: 'bg-gray-100 text-gray-800' },
-}
-
-const paymentStatusLabels: Record<string, { label: string; color: string }> = {
-  pending: { label: '待付款', color: 'bg-yellow-100 text-yellow-800' },
-  paid: { label: '已付款', color: 'bg-green-100 text-green-800' },
-  failed: { label: '付款失敗', color: 'bg-red-100 text-red-800' },
-  refunded: { label: '已退款', color: 'bg-gray-100 text-gray-800' },
-}
-
-function StatusBadge({ status, type }: { status: string; type: 'order' | 'payment' }) {
-  const labels = type === 'order' ? statusLabels : paymentStatusLabels
-  const config = labels[status] || { label: status, color: 'bg-gray-100 text-gray-800' }
-  return (
-    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${config.color}`}>
-      {config.label}
-    </span>
-  )
+function StatusBadge({ label, color }: { label: string; color: string }) {
+  return <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${color}`}>{label}</span>
 }
 
 export function SalesTable({
@@ -125,10 +102,10 @@ export function SalesTable({
                     NT$ {item.total.toLocaleString()}
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <StatusBadge status={item.status} type="order" />
+                    <StatusBadge {...ORDER_STATUS_DISPLAY[item.status]} />
                   </td>
                   <td className="px-4 py-3 text-center">
-                    <StatusBadge status={item.paymentStatus} type="payment" />
+                    <StatusBadge {...PAYMENT_STATUS_DISPLAY[item.paymentStatus]} />
                   </td>
                 </tr>
               ))

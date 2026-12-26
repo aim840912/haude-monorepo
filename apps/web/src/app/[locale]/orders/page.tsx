@@ -2,23 +2,12 @@
 
 import Link from 'next/link'
 import { SafeImage } from '@/components/ui/SafeImage'
-import { Package, Clock, CheckCircle, XCircle, Truck, ChevronRight } from 'lucide-react'
+import { Package, ChevronRight } from 'lucide-react'
 import { useOrders } from '@/hooks/useOrders'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { LoadingSpinner } from '@/components/ui/loading/LoadingSpinner'
 import { cn } from '@/lib/utils'
-import type { OrderStatus } from '@haude/types'
-
-// 訂單狀態配置
-const statusConfig: Record<OrderStatus, { label: string; color: string; icon: typeof Package }> = {
-  pending: { label: '待處理', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-  confirmed: { label: '已確認', color: 'bg-blue-100 text-blue-800', icon: CheckCircle },
-  processing: { label: '處理中', color: 'bg-blue-100 text-blue-800', icon: Package },
-  shipped: { label: '已出貨', color: 'bg-purple-100 text-purple-800', icon: Truck },
-  delivered: { label: '已送達', color: 'bg-green-100 text-green-800', icon: CheckCircle },
-  cancelled: { label: '已取消', color: 'bg-gray-100 text-gray-800', icon: XCircle },
-  refunded: { label: '已退款', color: 'bg-red-100 text-red-800', icon: XCircle },
-}
+import { ORDER_STATUS_DISPLAY } from '@haude/client/status-display'
 
 /**
  * 訂單列表頁
@@ -80,7 +69,7 @@ function OrdersContent() {
         ) : (
           <div className="space-y-4">
             {orders.map((order) => {
-              const status = statusConfig[order.status]
+              const status = ORDER_STATUS_DISPLAY[order.status]
               const StatusIcon = status.icon
 
               return (

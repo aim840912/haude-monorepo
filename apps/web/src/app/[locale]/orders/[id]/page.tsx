@@ -6,10 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Package,
-  Clock,
   CheckCircle,
-  XCircle,
-  Truck,
   ArrowLeft,
   MapPin,
   Phone,
@@ -22,18 +19,8 @@ import { useToast } from '@haude/client/toast'
 import { LoadingSpinner } from '@/components/ui/loading/LoadingSpinner'
 import { PaymentButton, PaymentStatusBadge } from '@/components/features/payment'
 import { cn } from '@/lib/utils'
-import type { OrderStatus, PaymentStatus } from '@haude/types'
-
-// 訂單狀態配置
-const statusConfig: Record<OrderStatus, { label: string; color: string; icon: typeof Package }> = {
-  pending: { label: '待處理', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-  confirmed: { label: '已確認', color: 'bg-blue-100 text-blue-800', icon: CheckCircle },
-  processing: { label: '處理中', color: 'bg-blue-100 text-blue-800', icon: Package },
-  shipped: { label: '已出貨', color: 'bg-purple-100 text-purple-800', icon: Truck },
-  delivered: { label: '已送達', color: 'bg-green-100 text-green-800', icon: CheckCircle },
-  cancelled: { label: '已取消', color: 'bg-gray-100 text-gray-800', icon: XCircle },
-  refunded: { label: '已退款', color: 'bg-red-100 text-red-800', icon: XCircle },
-}
+import { ORDER_STATUS_DISPLAY } from '@haude/client/status-display'
+import type { PaymentStatus } from '@haude/types'
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>
@@ -92,7 +79,7 @@ function OrderDetailContent({ params }: OrderDetailPageProps) {
     )
   }
 
-  const status = statusConfig[order.status]
+  const status = ORDER_STATUS_DISPLAY[order.status]
   const StatusIcon = status.icon
 
   // 判斷是否可以付款（STORE_CONTACT 不走線上付款）

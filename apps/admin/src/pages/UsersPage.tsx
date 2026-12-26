@@ -1,47 +1,10 @@
 import { useState, useMemo } from 'react'
-import { Search, RefreshCw, Crown, Award, Star, Coins, ChevronRight } from 'lucide-react'
+import { Search, RefreshCw, Coins, ChevronRight } from 'lucide-react'
+import { MEMBER_LEVEL_DISPLAY } from '@haude/client/status-display'
 import { useMembers } from '../hooks/useMembers'
 import { useDebouncedValue } from '../lib/use-debounced-value'
 import { MemberLevel } from '../services/api'
 import { useNavigate } from 'react-router-dom'
-
-// 會員等級設定
-const MEMBER_LEVEL_CONFIG: Record<MemberLevel, {
-  displayName: string
-  icon: typeof Crown
-  bgColor: string
-  textColor: string
-  borderColor: string
-}> = {
-  NORMAL: {
-    displayName: '普通會員',
-    icon: Star,
-    bgColor: 'bg-gray-100',
-    textColor: 'text-gray-700',
-    borderColor: 'border-gray-200',
-  },
-  BRONZE: {
-    displayName: '銅卡會員',
-    icon: Award,
-    bgColor: 'bg-amber-100',
-    textColor: 'text-amber-700',
-    borderColor: 'border-amber-200',
-  },
-  SILVER: {
-    displayName: '銀卡會員',
-    icon: Award,
-    bgColor: 'bg-slate-100',
-    textColor: 'text-slate-700',
-    borderColor: 'border-slate-300',
-  },
-  GOLD: {
-    displayName: '金卡會員',
-    icon: Crown,
-    bgColor: 'bg-yellow-100',
-    textColor: 'text-yellow-700',
-    borderColor: 'border-yellow-300',
-  },
-}
 
 export function UsersPage() {
   const navigate = useNavigate()
@@ -120,8 +83,8 @@ export function UsersPage() {
 
       {/* Stats Cards - 會員等級分布 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        {(Object.keys(MEMBER_LEVEL_CONFIG) as MemberLevel[]).map((level) => {
-          const config = MEMBER_LEVEL_CONFIG[level]
+        {(Object.keys(MEMBER_LEVEL_DISPLAY) as MemberLevel[]).map((level) => {
+          const config = MEMBER_LEVEL_DISPLAY[level]
           const Icon = config.icon
           const isSelected = levelFilter === level
 
@@ -138,7 +101,7 @@ export function UsersPage() {
                   <Icon className={`w-5 h-5 ${config.textColor}`} />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500">{config.displayName}</p>
+                  <p className="text-sm text-gray-500">{config.name}</p>
                   <p className="text-xl font-bold text-gray-900">{levelStats[level]}</p>
                 </div>
               </div>
@@ -204,7 +167,7 @@ export function UsersPage() {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {filteredMembers.map((member) => {
-                  const levelConfig = MEMBER_LEVEL_CONFIG[member.memberLevel]
+                  const levelConfig = MEMBER_LEVEL_DISPLAY[member.memberLevel]
                   const LevelIcon = levelConfig.icon
 
                   return (
@@ -224,7 +187,7 @@ export function UsersPage() {
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full ${levelConfig.bgColor} ${levelConfig.textColor}`}
                         >
                           <LevelIcon className="w-3.5 h-3.5" />
-                          {levelConfig.displayName}
+                          {levelConfig.name}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

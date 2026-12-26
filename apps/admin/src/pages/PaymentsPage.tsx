@@ -17,21 +17,8 @@ import {
   usePaymentStats,
   type Payment,
 } from '../hooks/usePayments'
+import { PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
 import { RefundModal } from '../components/RefundModal'
-
-const statusLabels: Record<Payment['status'], string> = {
-  pending: '待付款',
-  paid: '已付款',
-  failed: '付款失敗',
-  refunded: '已退款',
-}
-
-const statusColors: Record<Payment['status'], string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  paid: 'bg-green-100 text-green-800',
-  failed: 'bg-red-100 text-red-800',
-  refunded: 'bg-gray-100 text-gray-800',
-}
 
 const logTypeLabels: Record<string, string> = {
   notify: '付款通知',
@@ -286,10 +273,10 @@ export function PaymentsPage() {
                       <td className="px-4 py-4 whitespace-nowrap">
                         <span
                           className={`px-2 py-1 text-xs font-medium rounded-full ${
-                            statusColors[payment.status] || 'bg-gray-100 text-gray-800'
+                            PAYMENT_STATUS_DISPLAY[payment.status].color
                           }`}
                         >
-                          {statusLabels[payment.status] || payment.status}
+                          {PAYMENT_STATUS_DISPLAY[payment.status].label}
                         </span>
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap text-gray-500 text-sm">
@@ -401,12 +388,10 @@ export function PaymentsPage() {
                         {log.paymentStatus && (
                           <span
                             className={`px-2 py-1 text-xs font-medium rounded-full ${
-                              statusColors[log.paymentStatus as Payment['status']] ||
-                              'bg-gray-100 text-gray-800'
+                              PAYMENT_STATUS_DISPLAY[log.paymentStatus].color
                             }`}
                           >
-                            {statusLabels[log.paymentStatus as Payment['status']] ||
-                              log.paymentStatus}
+                            {PAYMENT_STATUS_DISPLAY[log.paymentStatus].label}
                           </span>
                         )}
                       </td>

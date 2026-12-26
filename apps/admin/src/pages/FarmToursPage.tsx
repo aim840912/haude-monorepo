@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import { Plus, Search, Edit, Trash2, RefreshCw, Calendar, MapPin, Users, ClipboardList } from 'lucide-react'
-import type { FarmTour, FarmTourWithBookings } from '@haude/types'
+import { FARM_TOUR_TYPE_LABELS, type FarmTour, type FarmTourWithBookings } from '@haude/types'
 import { useFarmTours } from '../hooks/useFarmTours'
 import { FarmTourEditModal } from '../components/FarmTourEditModal'
 import { FarmTourBookingsModal } from '../components/FarmTourBookingsModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EventStatusBadge } from '../components/EventStatusBadge'
-
-// 活動類型中文名稱
-const typeLabels: Record<FarmTour['type'], string> = {
-  harvest: '採收體驗',
-  workshop: '手作工坊',
-  tour: '農場導覽',
-  tasting: '品茗體驗',
-}
 
 export function FarmToursPage() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -150,7 +142,7 @@ export function FarmToursPage() {
                     <span className="font-medium text-gray-900">{tour.name}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-gray-500">
-                    {typeLabels[tour.type] || tour.type}
+                    {FARM_TOUR_TYPE_LABELS[tour.type] || tour.type}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-1 text-gray-500">

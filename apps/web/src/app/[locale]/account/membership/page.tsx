@@ -4,47 +4,10 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuthStore } from '@/stores/authStore'
-import { ArrowLeft, Crown, Star, Award, Gift, Truck, Percent, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Crown, Gift, Truck, Percent, ChevronRight } from 'lucide-react'
 import type { MemberLevelInfo, UpgradeProgress, MemberLevelConfig } from '@haude/types'
+import { MEMBER_LEVEL_DISPLAY } from '@haude/client/status-display'
 import { api } from '@/services/api'
-
-// 等級顯示設定
-const levelConfig: Record<string, {
-  name: string
-  color: string
-  bgColor: string
-  borderColor: string
-  icon: typeof Crown
-}> = {
-  NORMAL: {
-    name: '普通會員',
-    color: 'text-gray-600',
-    bgColor: 'bg-gray-100',
-    borderColor: 'border-gray-200',
-    icon: Star,
-  },
-  BRONZE: {
-    name: '銅卡會員',
-    color: 'text-amber-700',
-    bgColor: 'bg-amber-50',
-    borderColor: 'border-amber-200',
-    icon: Award,
-  },
-  SILVER: {
-    name: '銀卡會員',
-    color: 'text-slate-500',
-    bgColor: 'bg-slate-100',
-    borderColor: 'border-slate-300',
-    icon: Award,
-  },
-  GOLD: {
-    name: '金卡會員',
-    color: 'text-yellow-600',
-    bgColor: 'bg-yellow-50',
-    borderColor: 'border-yellow-300',
-    icon: Crown,
-  },
-}
 
 export default function MembershipPage() {
   const router = useRouter()
@@ -98,7 +61,7 @@ export default function MembershipPage() {
   }
 
   const currentLevel = levelInfo?.level || user.memberLevel || 'NORMAL'
-  const config = levelConfig[currentLevel]
+  const config = MEMBER_LEVEL_DISPLAY[currentLevel]
   const Icon = config.icon
 
   return (
@@ -128,10 +91,10 @@ export default function MembershipPage() {
             <div className={`rounded-2xl border-2 ${config.borderColor} ${config.bgColor} p-6 mb-6`}>
               <div className="flex items-center gap-4 mb-4">
                 <div className={`w-14 h-14 rounded-full ${config.bgColor} border-2 ${config.borderColor} flex items-center justify-center`}>
-                  <Icon className={`w-7 h-7 ${config.color}`} />
+                  <Icon className={`w-7 h-7 ${config.textColor}`} />
                 </div>
                 <div>
-                  <p className={`text-lg font-bold ${config.color}`}>{config.name}</p>
+                  <p className={`text-lg font-bold ${config.textColor}`}>{config.name}</p>
                   <p className="text-sm text-gray-500">{user.name}</p>
                 </div>
               </div>
@@ -226,7 +189,7 @@ export default function MembershipPage() {
                 等級權益一覽
               </h2>
               {levelConfigs.map((lvl, index) => {
-                const lvlConfig = levelConfig[lvl.level]
+                const lvlConfig = MEMBER_LEVEL_DISPLAY[lvl.level]
                 const LvlIcon = lvlConfig.icon
                 const isCurrent = lvl.level === currentLevel
 
@@ -239,7 +202,7 @@ export default function MembershipPage() {
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-full ${lvlConfig.bgColor} flex items-center justify-center`}>
-                        <LvlIcon className={`w-5 h-5 ${lvlConfig.color}`} />
+                        <LvlIcon className={`w-5 h-5 ${lvlConfig.textColor}`} />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">

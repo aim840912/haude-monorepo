@@ -1,3 +1,5 @@
+import { PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
+import type { PaymentStatus } from '@haude/types'
 import { cn } from '@/lib/utils'
 import { usePayment } from '@/hooks/usePayment'
 import { LoadingSpinner } from '@/components/ui/loading/LoadingSpinner'
@@ -124,25 +126,16 @@ export function PaymentStatusBadge({
   status,
   className,
 }: {
-  status: 'pending' | 'paid' | 'failed' | 'expired' | 'refunded'
+  status: PaymentStatus
   className?: string
 }) {
-  const statusConfig = {
-    pending: { label: '待付款', bgColor: 'bg-yellow-100', textColor: 'text-yellow-800' },
-    paid: { label: '已付款', bgColor: 'bg-green-100', textColor: 'text-green-800' },
-    failed: { label: '付款失敗', bgColor: 'bg-red-100', textColor: 'text-red-800' },
-    expired: { label: '已過期', bgColor: 'bg-gray-100', textColor: 'text-gray-800' },
-    refunded: { label: '已退款', bgColor: 'bg-purple-100', textColor: 'text-purple-800' },
-  }
-
-  const config = statusConfig[status] || statusConfig.pending
+  const config = PAYMENT_STATUS_DISPLAY[status]
 
   return (
     <span
       className={cn(
         'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-        config.bgColor,
-        config.textColor,
+        config.color,
         className
       )}
     >

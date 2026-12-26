@@ -1,3 +1,4 @@
+import type { PaymentStatus } from '@haude/types'
 import { paymentsApi } from '../services/api'
 import { useApiQuery } from '../lib/use-api'
 
@@ -5,7 +6,7 @@ export interface Payment {
   id: string
   merchantOrderNo: string
   tradeNo: string | null
-  status: 'pending' | 'paid' | 'failed' | 'refunded'
+  status: PaymentStatus
   amount: number
   paymentType: string
   payTime: string | null
@@ -23,7 +24,7 @@ export interface PaymentLog {
   processed: boolean
   ipAddress: string | null
   createdAt: string
-  paymentStatus: string | null
+  paymentStatus: PaymentStatus | null
 }
 
 export interface PaymentStats {

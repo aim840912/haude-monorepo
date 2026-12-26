@@ -3,9 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   RefreshCw,
-  Crown,
-  Award,
-  Star,
   Coins,
   TrendingUp,
   History,
@@ -22,55 +19,13 @@ import {
   CircleCheck,
   Ban,
 } from 'lucide-react'
+import { MEMBER_LEVEL_DISPLAY } from '@haude/client/status-display'
 import { useMemberDetail } from '../hooks/useMembers'
 import { useUser, type UpdateUserData, type UserRole } from '../hooks/useUsers'
 import { membersApi, usersApi, MemberLevel } from '../services/api'
 import { UserStatusModal } from '../components/UserStatusModal'
 import { useAuthStore } from '../stores/authStore'
 import logger from '../lib/logger'
-
-// 會員等級設定
-const MEMBER_LEVEL_CONFIG: Record<MemberLevel, {
-  displayName: string
-  icon: typeof Crown
-  bgColor: string
-  textColor: string
-  borderColor: string
-  discountPercent: number
-}> = {
-  NORMAL: {
-    displayName: '普通會員',
-    icon: Star,
-    bgColor: 'bg-gray-100',
-    textColor: 'text-gray-700',
-    borderColor: 'border-gray-200',
-    discountPercent: 0,
-  },
-  BRONZE: {
-    displayName: '銅卡會員',
-    icon: Award,
-    bgColor: 'bg-amber-100',
-    textColor: 'text-amber-700',
-    borderColor: 'border-amber-200',
-    discountPercent: 5,
-  },
-  SILVER: {
-    displayName: '銀卡會員',
-    icon: Award,
-    bgColor: 'bg-slate-100',
-    textColor: 'text-slate-700',
-    borderColor: 'border-slate-300',
-    discountPercent: 10,
-  },
-  GOLD: {
-    displayName: '金卡會員',
-    icon: Crown,
-    bgColor: 'bg-yellow-100',
-    textColor: 'text-yellow-700',
-    borderColor: 'border-yellow-300',
-    discountPercent: 15,
-  },
-}
 
 // 積分交易類型設定
 const POINT_TYPE_CONFIG = {
@@ -254,7 +209,7 @@ export function UserDetailPage() {
     )
   }
 
-  const levelConfig = MEMBER_LEVEL_CONFIG[member.memberLevel]
+  const levelConfig = MEMBER_LEVEL_DISPLAY[member.memberLevel]
   const LevelIcon = levelConfig.icon
 
   return (
@@ -302,10 +257,10 @@ export function UserDetailPage() {
             </div>
             <div>
               <p className={`text-xl font-bold ${levelConfig.textColor}`}>
-                {levelConfig.displayName}
+                {levelConfig.name}
               </p>
               <p className="text-sm text-gray-500">
-                {levelConfig.discountPercent > 0 ? `${levelConfig.discountPercent}% 折扣` : '無折扣'}
+                {member.levelConfig?.discountPercent ? `${member.levelConfig.discountPercent}% 折扣` : '無折扣'}
               </p>
             </div>
           </div>
@@ -464,8 +419,8 @@ export function UserDetailPage() {
           ) : (
             <div className="space-y-3">
               {levelHistory.map((item) => {
-                const fromConfig = MEMBER_LEVEL_CONFIG[item.fromLevel]
-                const toConfig = MEMBER_LEVEL_CONFIG[item.toLevel]
+                const fromConfig = MEMBER_LEVEL_DISPLAY[item.fromLevel]
+                const toConfig = MEMBER_LEVEL_DISPLAY[item.toLevel]
 
                 return (
                   <div
@@ -474,11 +429,11 @@ export function UserDetailPage() {
                   >
                     <div className="flex items-center gap-2">
                       <span className={`px-2 py-1 text-xs rounded-full ${fromConfig.bgColor} ${fromConfig.textColor}`}>
-                        {fromConfig.displayName}
+                        {fromConfig.name}
                       </span>
                       <span className="text-gray-400">→</span>
                       <span className={`px-2 py-1 text-xs rounded-full ${toConfig.bgColor} ${toConfig.textColor}`}>
-                        {toConfig.displayName}
+                        {toConfig.name}
                       </span>
                     </div>
                     <div className="flex-1 text-right">
@@ -568,9 +523,9 @@ export function UserDetailPage() {
                   onChange={(e) => setNewLevel(e.target.value as MemberLevel)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 >
-                  {(Object.keys(MEMBER_LEVEL_CONFIG) as MemberLevel[]).map((level) => (
+                  {(Object.keys(MEMBER_LEVEL_DISPLAY) as MemberLevel[]).map((level) => (
                     <option key={level} value={level}>
-                      {MEMBER_LEVEL_CONFIG[level].displayName}
+                      {MEMBER_LEVEL_DISPLAY[level].name}
                     </option>
                   ))}
                 </select>

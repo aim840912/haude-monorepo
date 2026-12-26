@@ -1,7 +1,9 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts'
+import type { OrderStatus } from '@haude/types'
+import { ORDER_STATUS_DISPLAY } from '@haude/client/status-display'
 
 export interface OrderStatusData {
-  status: string
+  status: OrderStatus
   count: number
   label: string
 }
@@ -9,17 +11,6 @@ export interface OrderStatusData {
 interface OrderStatusPieChartProps {
   data: OrderStatusData[]
   isLoading?: boolean
-}
-
-// 訂單狀態顏色映射
-const STATUS_COLORS: Record<string, string> = {
-  pending: '#fbbf24',     // 黃色 - 待處理
-  confirmed: '#3b82f6',   // 藍色 - 已確認
-  processing: '#8b5cf6',  // 紫色 - 處理中
-  shipped: '#a855f7',     // 淺紫 - 已出貨
-  delivered: '#22c55e',   // 綠色 - 已送達
-  cancelled: '#ef4444',   // 紅色 - 已取消
-  refunded: '#6b7280',    // 灰色 - 已退款
 }
 
 /**
@@ -74,7 +65,7 @@ export function OrderStatusPieChart({ data, isLoading = false }: OrderStatusPieC
               {data.map((entry) => (
                 <Cell
                   key={entry.status}
-                  fill={STATUS_COLORS[entry.status] || '#9ca3af'}
+                  fill={ORDER_STATUS_DISPLAY[entry.status].chartColor}
                 />
               ))}
             </Pie>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
-import { Award, Crown, Star } from 'lucide-react'
-import type { MemberLevel, MemberLevelInfo } from '@haude/types'
+import { MEMBER_LEVEL_DISPLAY } from '@haude/client/status-display'
+import { MEMBER_LEVEL_NAMES, type MemberLevelInfo } from '@haude/types'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -12,17 +12,10 @@ type Benefits = Pick<
 
 const NO_BENEFITS: Benefits = {
   level: 'NORMAL',
-  displayName: '普通會員',
+  displayName: MEMBER_LEVEL_NAMES.NORMAL,
   discountPercent: 0,
   freeShipping: false,
   pointMultiplier: 1,
-}
-
-const LEVEL_STYLE: Record<MemberLevel, { icon: typeof Crown; color: string }> = {
-  NORMAL: { icon: Star, color: 'text-gray-500' },
-  BRONZE: { icon: Award, color: 'text-amber-600' },
-  SILVER: { icon: Award, color: 'text-slate-500' },
-  GOLD: { icon: Crown, color: 'text-yellow-600' },
 }
 
 /** Past the API's one-second rate limit window */
@@ -69,9 +62,11 @@ export function useMemberBenefits() {
 
   const failed = loaded === 'failed'
   const benefits = loaded && !failed ? loaded : NO_BENEFITS
+  const { icon, textColor } = MEMBER_LEVEL_DISPLAY[benefits.level]
   return {
     ...benefits,
-    ...LEVEL_STYLE[benefits.level],
+    icon,
+    color: textColor,
     isLoading: isAuthenticated && !loaded,
     failed,
   }

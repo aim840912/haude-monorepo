@@ -16,7 +16,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { OrderDetailModal, type OrderDetail } from './OrderDetailModal'
 import type { OrderStatus } from '@haude/types'
-import type { PaymentStatus } from '../hooks/useOrders'
+import type { PaymentStatus } from '@haude/types'
 
 // 建立 Mock 訂單詳情
 function createMockOrderDetail(overrides: Partial<OrderDetail> = {}): OrderDetail {

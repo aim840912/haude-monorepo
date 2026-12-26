@@ -1,6 +1,6 @@
 import { X, Package, Truck, CreditCard, User, MapPin, FileText } from 'lucide-react'
-import type { OrderStatus } from '@haude/types'
-import type { PaymentStatus } from '../hooks/useOrders'
+import type { OrderStatus, PaymentStatus } from '@haude/types'
+import { ORDER_STATUS_DISPLAY, PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
 
 // 訂單詳情的完整型別（API 回傳格式）
 export interface OrderDetail {
@@ -58,42 +58,6 @@ interface OrderDetailModalProps {
   isOpen: boolean
   isLoading?: boolean
   onClose: () => void
-}
-
-const statusLabels: Record<OrderStatus, string> = {
-  pending: '待處理',
-  confirmed: '已確認',
-  processing: '處理中',
-  shipped: '已出貨',
-  delivered: '已送達',
-  cancelled: '已取消',
-  refunded: '已退款',
-}
-
-const statusColors: Record<OrderStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  processing: 'bg-indigo-100 text-indigo-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-gray-100 text-gray-800',
-  refunded: 'bg-red-100 text-red-800',
-}
-
-const paymentStatusLabels: Record<PaymentStatus, string> = {
-  pending: '待付款',
-  paid: '已付款',
-  failed: '付款失敗',
-  refunded: '已退款',
-  expired: '已過期',
-}
-
-const paymentStatusColors: Record<PaymentStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  paid: 'bg-green-100 text-green-800',
-  failed: 'bg-red-100 text-red-800',
-  refunded: 'bg-orange-100 text-orange-800',
-  expired: 'bg-gray-100 text-gray-800',
 }
 
 const paymentMethodLabels: Record<string, string> = {
@@ -189,8 +153,8 @@ export function OrderDetailModal({
                   <div>
                     <span className="text-gray-500">訂單狀態</span>
                     <p>
-                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${statusColors[order.status]}`}>
-                        {statusLabels[order.status]}
+                      <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${ORDER_STATUS_DISPLAY[order.status].color}`}>
+                        {ORDER_STATUS_DISPLAY[order.status].label}
                       </span>
                     </p>
                   </div>
@@ -198,8 +162,8 @@ export function OrderDetailModal({
                     <span className="text-gray-500">付款狀態</span>
                     <p>
                       {order.paymentStatus && (
-                        <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${paymentStatusColors[order.paymentStatus]}`}>
-                          {paymentStatusLabels[order.paymentStatus]}
+                        <span className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${PAYMENT_STATUS_DISPLAY[order.paymentStatus].color}`}>
+                          {PAYMENT_STATUS_DISPLAY[order.paymentStatus].label}
                         </span>
                       )}
                     </p>

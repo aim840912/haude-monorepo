@@ -16,9 +16,10 @@ import { useFarmTour, useFarmTourBooking } from '@/hooks/useFarmTours'
 import { useAuthStore } from '@/stores/authStore'
 import { BookingForm, type BookingDetails } from '@/components/features/farm-tour/BookingForm'
 import { getEventStatus } from '@haude/client/event-status'
+import { EVENT_STATUS_DISPLAY } from '@haude/client/status-display'
 import { formatTourDate } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
-import type { FarmTour } from '@haude/types'
+import { FARM_TOUR_TYPE_LABELS, type FarmTour } from '@haude/types'
 
 interface FarmTourDetailClientProps {
   tour: FarmTour
@@ -27,27 +28,6 @@ interface FarmTourDetailClientProps {
 }
 
 const subscribeNever = () => () => {}
-
-const statusLabels = {
-  upcoming: '即將開始',
-  ongoing: '進行中',
-  completed: '已結束',
-  cancelled: '已取消',
-}
-
-const statusColors = {
-  upcoming: 'bg-blue-100 text-blue-800',
-  ongoing: 'bg-green-100 text-green-800',
-  completed: 'bg-gray-100 text-gray-800',
-  cancelled: 'bg-red-100 text-red-800',
-}
-
-const typeLabels = {
-  harvest: '採收體驗',
-  workshop: '手作工坊',
-  tour: '農場導覽',
-  tasting: '品嚐會',
-}
 
 /**
  * 農場體驗詳情 - 客戶端元件
@@ -123,10 +103,10 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
             {/* 標題和狀態 */}
             <div>
               <div className="flex items-center gap-3 mb-3">
-                <span className={cn('px-3 py-1 rounded-full text-sm font-medium', statusColors[status])}>
-                  {statusLabels[status]}
+                <span className={cn('px-3 py-1 rounded-full text-sm font-medium', EVENT_STATUS_DISPLAY[status].color)}>
+                  {EVENT_STATUS_DISPLAY[status].label}
                 </span>
-                <span className="text-sm text-gray-500 dark:text-text-tertiary">{typeLabels[tour.type]}</span>
+                <span className="text-sm text-gray-500 dark:text-text-tertiary">{FARM_TOUR_TYPE_LABELS[tour.type]}</span>
               </div>
               <h1 className="text-3xl font-bold text-gray-900 dark:text-foreground">{tour.name}</h1>
             </div>

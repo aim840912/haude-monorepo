@@ -1,3 +1,4 @@
+import type { OrderStatus, PaymentStatus } from '@haude/types'
 import { api } from './client'
 
 // ==================== Reports API ====================
@@ -41,8 +42,8 @@ export interface SalesDetailItem {
   discount: number
   shipping: number
   total: number
-  status: string
-  paymentStatus: string
+  status: OrderStatus
+  paymentStatus: PaymentStatus
 }
 
 export interface SalesDetailResponse {

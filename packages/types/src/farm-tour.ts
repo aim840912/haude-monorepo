@@ -4,7 +4,22 @@
 
 export type FarmTourStatus = 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
 
+/** Also used for market days, which have the same statuses */
+export const EVENT_STATUS_LABELS: Record<FarmTourStatus, string> = {
+  upcoming: '即將開始',
+  ongoing: '進行中',
+  completed: '已結束',
+  cancelled: '已取消',
+}
+
 export type FarmTourType = 'harvest' | 'workshop' | 'tour' | 'tasting'
+
+export const FARM_TOUR_TYPE_LABELS: Record<FarmTourType, string> = {
+  harvest: '採收體驗',
+  workshop: '手作工坊',
+  tour: '農場導覽',
+  tasting: '品茗體驗',
+}
 
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled'
 

@@ -1,3 +1,4 @@
+import type { OrderStatus } from '@haude/types'
 import { useMemo, useState } from 'react'
 import {
   productsApi,
@@ -22,7 +23,7 @@ export interface RecentOrder {
   orderNumber: string
   customerName: string
   totalAmount: number
-  status: string
+  status: OrderStatus
   createdAt: string
 }
 

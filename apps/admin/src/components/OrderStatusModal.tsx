@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { X, Loader2 } from 'lucide-react'
-import type { Order, PaymentStatus } from '../hooks/useOrders'
-import { ORDER_STATUS_TRANSITIONS, type OrderStatus } from '@haude/types'
+import { CircleCheck, X, Loader2 } from 'lucide-react'
+import type { Order } from '../hooks/useOrders'
+import { ORDER_STATUS_DISPLAY, PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
+import { ORDER_STATUS_TRANSITIONS, type OrderStatus, type PaymentStatus } from '@haude/types'
 
 interface OrderStatusModalProps {
   order: Order
@@ -12,40 +13,78 @@ interface OrderStatusModalProps {
   onSave: (id: string, data: { status?: OrderStatus; paymentStatus?: PaymentStatus }) => Promise<true | string>
 }
 
-const statusOptions: { value: OrderStatus; label: string; description: string }[] = [
-  { value: 'pending', label: '待處理', description: '訂單已建立，等待確認' },
-  { value: 'confirmed', label: '已確認', description: '訂單已確認，準備處理' },
-  { value: 'processing', label: '處理中', description: '訂單正在準備中' },
-  { value: 'shipped', label: '已出貨', description: '訂單已發貨' },
-  { value: 'delivered', label: '已送達', description: '訂單已送達客戶' },
-  { value: 'cancelled', label: '已取消', description: '訂單已取消' },
-  { value: 'refunded', label: '已退款', description: '訂單已退款' },
-]
-
-const statusColors: Record<OrderStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  confirmed: 'bg-blue-100 text-blue-800 border-blue-300',
-  processing: 'bg-indigo-100 text-indigo-800 border-indigo-300',
-  shipped: 'bg-purple-100 text-purple-800 border-purple-300',
-  delivered: 'bg-green-100 text-green-800 border-green-300',
-  cancelled: 'bg-gray-100 text-gray-800 border-gray-300',
-  refunded: 'bg-red-100 text-red-800 border-red-300',
+const statusDescriptions: Record<OrderStatus, string> = {
+  pending: '訂單已建立，等待確認',
+  confirmed: '訂單已確認，準備處理',
+  processing: '訂單正在準備中',
+  shipped: '訂單已發貨',
+  delivered: '訂單已送達客戶',
+  cancelled: '訂單已取消',
+  refunded: '訂單已退款',
 }
 
-const paymentStatusOptions: { value: PaymentStatus; label: string; description: string }[] = [
-  { value: 'pending',  label: '待付款',   description: '等待客戶付款' },
-  { value: 'paid',     label: '已付款',   description: '已確認收到款項' },
-  { value: 'failed',   label: '付款失敗', description: '付款處理失敗' },
-  { value: 'refunded', label: '已退款',   description: '已退還款項' },
-  { value: 'expired',  label: '已過期',   description: '付款期限已過' },
-]
+const paymentStatusDescriptions: Record<PaymentStatus, string> = {
+  pending: '等待客戶付款',
+  paid: '已確認收到款項',
+  failed: '付款處理失敗',
+  refunded: '已退還款項',
+  expired: '付款期限已過',
+}
 
-const paymentStatusColors: Record<PaymentStatus, string> = {
-  pending:  'bg-yellow-100 text-yellow-800 border-yellow-300',
-  paid:     'bg-green-100 text-green-800 border-green-300',
-  failed:   'bg-red-100 text-red-800 border-red-300',
-  refunded: 'bg-purple-100 text-purple-800 border-purple-300',
-  expired:  'bg-gray-100 text-gray-800 border-gray-300',
+interface StatusOptionsProps<T extends string> {
+  label: string
+  name: string
+  options: readonly T[]
+  selected: T
+  display: Record<T, { label: string; color: string }>
+  descriptions: Record<T, string>
+  disabled: boolean
+  onSelect: (value: T) => void
+  hint?: string | false
+}
+
+function StatusOptions<T extends string>({
+  label,
+  name,
+  options,
+  selected,
+  display,
+  descriptions,
+  disabled,
+  onSelect,
+  hint,
+}: StatusOptionsProps<T>) {
+  return (
+    <fieldset>
+      <legend className="block text-sm font-medium text-gray-700 mb-3">{label}</legend>
+      {hint && <p className="mb-3 text-xs text-gray-500">{hint}</p>}
+      <div className="space-y-2">
+        {options.map((value) => (
+          <label
+            key={value}
+            className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+              selected === value ? `${display[value].color} border-2 border-current` : 'border-gray-200 hover:bg-gray-50'
+            } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={value}
+              checked={selected === value}
+              onChange={() => onSelect(value)}
+              disabled={disabled}
+              className="sr-only"
+            />
+            <div className="flex-1">
+              <div className="font-medium">{display[value].label}</div>
+              <div className="text-xs text-gray-500">{descriptions[value]}</div>
+            </div>
+            {selected === value && <CircleCheck className="w-5 h-5 text-green-600" />}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
 }
 
 export function OrderStatusModal({
@@ -72,9 +111,7 @@ export function OrderStatusModal({
 
   // Only offer the current status plus the moves the API accepts
   const allowedStatuses = ORDER_STATUS_TRANSITIONS[order.status] ?? []
-  const visibleStatusOptions = statusOptions.filter(
-    (option) => option.value === order.status || allowedStatuses.includes(option.value),
-  )
+  const visibleStatuses = [order.status, ...allowedStatuses]
 
   const hasChanges =
     selectedStatus !== order.status ||
@@ -147,88 +184,28 @@ export function OrderStatusModal({
             <div className="font-medium text-gray-900">NT$ {order.totalAmount?.toLocaleString()}</div>
           </div>
 
-          {/* 訂單狀態選擇 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              訂單狀態
-            </label>
-            {allowedStatuses.length === 0 && (
-              <p className="mb-3 text-xs text-gray-500">此訂單已是最終狀態，無法再變更。</p>
-            )}
-            <div className="space-y-2">
-              {visibleStatusOptions.map((option) => (
-                <label
-                  key={option.value}
-                  className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
-                    selectedStatus === option.value
-                      ? `${statusColors[option.value]} border-2`
-                      : 'border-gray-200 hover:bg-gray-50'
-                  } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="status"
-                    value={option.value}
-                    checked={selectedStatus === option.value}
-                    onChange={(e) => setSelectedStatus(e.target.value as OrderStatus)}
-                    disabled={isUpdating}
-                    className="sr-only"
-                  />
-                  <div className="flex-1">
-                    <div className="font-medium">{option.label}</div>
-                    <div className="text-xs text-gray-500">{option.description}</div>
-                  </div>
-                  {selectedStatus === option.value && (
-                    <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
-                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
-                </label>
-              ))}
-            </div>
-          </div>
+          <StatusOptions
+            label="訂單狀態"
+            name="status"
+            options={visibleStatuses}
+            selected={selectedStatus}
+            display={ORDER_STATUS_DISPLAY}
+            descriptions={statusDescriptions}
+            disabled={isUpdating}
+            onSelect={setSelectedStatus}
+            hint={allowedStatuses.length === 0 && '此訂單已是最終狀態，無法再變更。'}
+          />
 
-          {/* 付款狀態選擇 */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              付款狀態
-            </label>
-            <div className="space-y-2">
-              {paymentStatusOptions.map((option) => (
-                <label
-                  key={option.value}
-                  className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
-                    selectedPaymentStatus === option.value
-                      ? `${paymentStatusColors[option.value]} border-2`
-                      : 'border-gray-200 hover:bg-gray-50'
-                  } ${isUpdating ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentStatus"
-                    value={option.value}
-                    checked={selectedPaymentStatus === option.value}
-                    onChange={(e) => setSelectedPaymentStatus(e.target.value as PaymentStatus)}
-                    disabled={isUpdating}
-                    className="sr-only"
-                  />
-                  <div className="flex-1">
-                    <div className="font-medium">{option.label}</div>
-                    <div className="text-xs text-gray-500">{option.description}</div>
-                  </div>
-                  {selectedPaymentStatus === option.value && (
-                    <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
-                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
-                </label>
-              ))}
-            </div>
-          </div>
+          <StatusOptions
+            label="付款狀態"
+            name="paymentStatus"
+            options={Object.keys(PAYMENT_STATUS_DISPLAY) as PaymentStatus[]}
+            selected={selectedPaymentStatus}
+            display={PAYMENT_STATUS_DISPLAY}
+            descriptions={paymentStatusDescriptions}
+            disabled={isUpdating}
+            onSelect={setSelectedPaymentStatus}
+          />
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">

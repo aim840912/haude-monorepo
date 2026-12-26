@@ -1,3 +1,4 @@
+import type { OrderStatus } from '@haude/types'
 import type { OrderDetail } from '../../components/OrderDetailModal'
 import type { Order } from '../../hooks/useOrders'
 import { api } from './client'
@@ -36,7 +37,7 @@ export interface RevenueTrendData {
 }
 
 export interface OrderStatusData {
-  status: string
+  status: OrderStatus
   count: number
   label: string
 }

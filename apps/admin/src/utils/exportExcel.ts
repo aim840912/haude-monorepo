@@ -1,3 +1,9 @@
+import {
+  ORDER_STATUS_LABELS,
+  PAYMENT_STATUS_LABELS,
+  type OrderStatus,
+  type PaymentStatus,
+} from '@haude/types'
 import type { PeriodStats, SalesDetailItem } from '../services/api'
 
 interface ExportData {
@@ -101,19 +107,6 @@ export function exportSalesReport(data: ExportData): void {
     '付款狀態',
   ]
 
-  const statusLabels: Record<string, string> = {
-    pending: '待處理',
-    confirmed: '已確認',
-    processing: '處理中',
-    shipped: '已出貨',
-    delivered: '已送達',
-    completed: '已完成',
-    cancelled: '已取消',
-    refunded: '已退款',
-    paid: '已付款',
-    failed: '付款失敗',
-  }
-
   const detailRows: (string | number)[][] = items.map((item) => [
     item.date,
     item.orderNumber,
@@ -123,8 +116,8 @@ export function exportSalesReport(data: ExportData): void {
     item.discount,
     item.shipping,
     item.total,
-    statusLabels[item.status] || item.status,
-    statusLabels[item.paymentStatus] || item.paymentStatus,
+    ORDER_STATUS_LABELS[item.status],
+    PAYMENT_STATUS_LABELS[item.paymentStatus],
   ])
 
   // 組合完整的 CSV 內容
@@ -168,8 +161,8 @@ interface ExportableOrder {
   shippingFee?: number
   discountAmount?: number
   totalAmount: number
-  status: string
-  paymentStatus?: string
+  status: OrderStatus
+  paymentStatus?: PaymentStatus
   shippingAddress?: Record<string, string> | string | null
   notes?: string
   note?: string
@@ -200,24 +193,6 @@ export function exportOrdersCsv(
     '配送地址',
     '備註',
   ]
-
-  const orderStatusLabels: Record<string, string> = {
-    pending: '待處理',
-    confirmed: '已確認',
-    processing: '處理中',
-    shipped: '已出貨',
-    delivered: '已送達',
-    cancelled: '已取消',
-    refunded: '已退款',
-  }
-
-  const paymentLabels: Record<string, string> = {
-    pending: '待付款',
-    paid: '已付款',
-    failed: '付款失敗',
-    refunded: '已退款',
-    expired: '已過期',
-  }
 
   const rows: (string | number)[][] = orders.map((order) => {
     // Combine items: "高山烏龍茶 x2, 東方美人 x1"
@@ -267,9 +242,9 @@ export function exportOrdersCsv(
       order.shippingFee ?? 0,
       order.discountAmount ?? 0,
       order.totalAmount,
-      orderStatusLabels[order.status] || order.status,
+      ORDER_STATUS_LABELS[order.status],
       order.paymentStatus
-        ? paymentLabels[order.paymentStatus] || order.paymentStatus
+        ? PAYMENT_STATUS_LABELS[order.paymentStatus]
         : '',
       recipientName,
       addressStr,

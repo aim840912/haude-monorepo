@@ -1,48 +1,12 @@
 import { useState } from 'react'
 import { Search, Eye, RefreshCw, Edit, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react'
-import { useOrders, Order, PaymentStatus } from '../hooks/useOrders'
+import { useOrders, Order } from '../hooks/useOrders'
 import { useApiQuery } from '../lib/use-api'
 import { OrderStatusModal } from '../components/OrderStatusModal'
 import { OrderDetailModal } from '../components/OrderDetailModal'
 import { ordersApi } from '../services/api'
 import { exportOrdersCsv } from '../utils/exportExcel'
-import type { OrderStatus } from '@haude/types'
-
-const statusLabels: Record<OrderStatus, string> = {
-  pending: '待處理',
-  confirmed: '已確認',
-  processing: '處理中',
-  shipped: '已出貨',
-  delivered: '已送達',
-  cancelled: '已取消',
-  refunded: '已退款',
-}
-
-const statusColors: Record<OrderStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  confirmed: 'bg-blue-100 text-blue-800',
-  processing: 'bg-indigo-100 text-indigo-800',
-  shipped: 'bg-purple-100 text-purple-800',
-  delivered: 'bg-green-100 text-green-800',
-  cancelled: 'bg-gray-100 text-gray-800',
-  refunded: 'bg-red-100 text-red-800',
-}
-
-const paymentStatusLabels: Record<PaymentStatus, string> = {
-  pending: '待付款',
-  paid: '已付款',
-  failed: '付款失敗',
-  refunded: '已退款',
-  expired: '已過期',
-}
-
-const paymentStatusColors: Record<PaymentStatus, string> = {
-  pending: 'bg-yellow-100 text-yellow-800',
-  paid: 'bg-green-100 text-green-800',
-  failed: 'bg-red-100 text-red-800',
-  refunded: 'bg-purple-100 text-purple-800',
-  expired: 'bg-gray-100 text-gray-800',
-}
+import { ORDER_STATUS_DISPLAY, PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
 
 export function OrdersPage() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -239,20 +203,20 @@ export function OrdersPage() {
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
                       className={`px-2 py-1 text-xs font-medium rounded-full ${
-                        statusColors[order.status] || 'bg-gray-100 text-gray-800'
+                        ORDER_STATUS_DISPLAY[order.status].color
                       }`}
                     >
-                      {statusLabels[order.status] || order.status}
+                      {ORDER_STATUS_DISPLAY[order.status].label}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {order.paymentStatus ? (
                       <span
                         className={`px-2 py-1 text-xs font-medium rounded-full ${
-                          paymentStatusColors[order.paymentStatus] || 'bg-gray-100 text-gray-800'
+                          PAYMENT_STATUS_DISPLAY[order.paymentStatus].color
                         }`}
                       >
-                        {paymentStatusLabels[order.paymentStatus] || order.paymentStatus}
+                        {PAYMENT_STATUS_DISPLAY[order.paymentStatus].label}
                       </span>
                     ) : (
                       <span className="text-gray-400 text-sm">-</span>
