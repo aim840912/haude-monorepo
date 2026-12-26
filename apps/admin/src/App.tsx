@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { lazyPage } from './lib/lazy-page'
 import { queryClient } from './lib/query-client'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 // 高頻首屏頁面 - 靜態 import
@@ -18,18 +19,18 @@ import { SystemStatusProvider } from './components/system/SystemStatusProvider'
 import { PageLoader } from './components/PageLoader'
 import { Agentation } from 'agentation'
 // 低頻頁面 - lazy import（減少 initial bundle，將 recharts 等大型依賴延遲載入）
-const FarmToursPage = lazy(() => import('./pages/FarmToursPage').then((m) => ({ default: m.FarmToursPage })))
-const SchedulesPage = lazy(() => import('./pages/SchedulesPage').then((m) => ({ default: m.SchedulesPage })))
-const LocationsPage = lazy(() => import('./pages/LocationsPage').then((m) => ({ default: m.LocationsPage })))
-const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
-const DiscountsPage = lazy(() => import('./pages/DiscountsPage').then((m) => ({ default: m.DiscountsPage })))
-const SocialPostsPage = lazy(() => import('./pages/SocialPostsPage').then((m) => ({ default: m.SocialPostsPage })))
-const UserDetailPage = lazy(() => import('./pages/UserDetailPage').then((m) => ({ default: m.UserDetailPage })))
-const SiteImagesPage = lazy(() => import('./pages/SiteImagesPage').then((m) => ({ default: m.SiteImagesPage })))
-const SystemPage = lazy(() => import('./pages/SystemPage').then((m) => ({ default: m.SystemPage })))
-const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })))
-const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })))
-const StockAlertsPage = lazy(() => import('./pages/StockAlertsPage').then((m) => ({ default: m.StockAlertsPage })))
+const FarmToursPage = lazyPage(() => import('./pages/FarmToursPage'), 'FarmToursPage')
+const SchedulesPage = lazyPage(() => import('./pages/SchedulesPage'), 'SchedulesPage')
+const LocationsPage = lazyPage(() => import('./pages/LocationsPage'), 'LocationsPage')
+const PaymentsPage = lazyPage(() => import('./pages/PaymentsPage'), 'PaymentsPage')
+const DiscountsPage = lazyPage(() => import('./pages/DiscountsPage'), 'DiscountsPage')
+const SocialPostsPage = lazyPage(() => import('./pages/SocialPostsPage'), 'SocialPostsPage')
+const UserDetailPage = lazyPage(() => import('./pages/UserDetailPage'), 'UserDetailPage')
+const SiteImagesPage = lazyPage(() => import('./pages/SiteImagesPage'), 'SiteImagesPage')
+const SystemPage = lazyPage(() => import('./pages/SystemPage'), 'SystemPage')
+const ReportsPage = lazyPage(() => import('./pages/ReportsPage'), 'ReportsPage')
+const AuditLogsPage = lazyPage(() => import('./pages/AuditLogsPage'), 'AuditLogsPage')
+const StockAlertsPage = lazyPage(() => import('./pages/StockAlertsPage'), 'StockAlertsPage')
 
 function App() {
   return (

@@ -36,22 +36,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     this.props.onError?.(error, errorInfo)
   }
 
-  handleReset = (): void => {
-    this.setState({ hasError: false, error: null })
-  }
-
   render(): ReactNode {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback
       }
 
-      return (
-        <ErrorFallback
-          error={this.state.error}
-          onReset={this.handleReset}
-        />
-      )
+      return <ErrorFallback error={this.state.error} />
     }
 
     return this.props.children

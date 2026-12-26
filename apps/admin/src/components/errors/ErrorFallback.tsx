@@ -1,17 +1,16 @@
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
 interface ErrorFallbackProps {
   error: Error | null
-  onReset?: () => void
 }
 
 /**
  * 錯誤 Fallback UI（Admin 版本）
  *
- * 使用 React Router 的 Link 而非 Next.js 的 Link
+ * Shown above the router, so no <Link> here: it would crash and leave a blank
+ * page. Both buttons load the app afresh, since a failed lazy page stays failed.
  */
-export function ErrorFallback({ error, onReset }: ErrorFallbackProps) {
+export function ErrorFallback({ error }: ErrorFallbackProps) {
   const isDev = import.meta.env.DEV
 
   return (
@@ -48,22 +47,20 @@ export function ErrorFallback({ error, onReset }: ErrorFallbackProps) {
 
         {/* 操作按鈕 */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          {onReset && (
-            <button
-              onClick={onReset}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
-              重試
-            </button>
-          )}
-          <Link
-            to="/"
+          <button
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+          >
+            <RefreshCw className="w-4 h-4" />
+            重新整理
+          </button>
+          <a
+            href="/"
             className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
           >
             <Home className="w-4 h-4" />
             返回首頁
-          </Link>
+          </a>
         </div>
       </div>
     </div>

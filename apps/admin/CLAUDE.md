@@ -90,8 +90,8 @@ src/
 
 ### 路由配置
 
-路由定義在 `src/App.tsx`：React Router 7（`BrowserRouter` + `Routes`），頁面以 `lazy()` 載入 `pages/*Page.tsx`，
-需登入的頁面包在 `ProtectedRoute` 裡。新增頁面照既有的 `lazy()` 寫法加一行。
+路由定義在 `src/App.tsx`：React Router 7（`BrowserRouter` + `Routes`），少用的頁面以 `lazyPage()`（`lib/lazy-page.ts`）載入 `pages/*Page.tsx`，
+需登入的頁面包在 `ProtectedRoute` 裡。新增頁面照既有的 `lazyPage()` 寫法加一行。⛔ 不要直接用 React 的 `lazy()`：部署後舊分頁會找不到檔案，`lazyPage` 會自動重新載入一次換成新版。
 
 ---
 
