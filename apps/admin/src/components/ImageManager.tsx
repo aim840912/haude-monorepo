@@ -155,7 +155,7 @@ export function ImageManager({
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">
+          <button type="button" onClick={() => setError(null)} className="text-red-400 hover:text-red-600">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -256,6 +256,7 @@ export function ImageManager({
                       <p className="text-white text-xs text-center">已標記刪除</p>
                       <p className="text-white/70 text-xs text-center">儲存後生效</p>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation()
                           onRestoreImage(image.id)
@@ -270,11 +271,13 @@ export function ImageManager({
                   ) : (
                     /* Delete button */
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation()
                         onMarkForDelete(image.id)
                       }}
                       disabled={disabled}
+                      aria-label={`刪除圖片 ${image.altText || index + 1}`}
                       className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />

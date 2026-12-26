@@ -18,6 +18,7 @@ import {
   type Payment,
 } from '../hooks/usePayments'
 import { PAYMENT_STATUS_DISPLAY } from '@haude/client/status-display'
+import { PageLoading } from '../components/ListPage'
 import { RefundModal } from '../components/RefundModal'
 
 const logTypeLabels: Record<string, string> = {
@@ -77,11 +78,7 @@ export function PaymentsPage() {
   const error = activeTab === 'payments' ? paymentsError : logsError
 
   if (isLoading && !stats) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   return (

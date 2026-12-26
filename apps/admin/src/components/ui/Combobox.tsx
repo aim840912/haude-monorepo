@@ -3,6 +3,8 @@ import { ChevronDown } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 interface ComboboxProps {
+  /** For a <label htmlFor> */
+  inputId?: string
   value: string
   onChange: (value: string) => void
   options: string[]
@@ -11,6 +13,7 @@ interface ComboboxProps {
 }
 
 export function Combobox({
+  inputId,
   value,
   onChange,
   options,
@@ -123,6 +126,7 @@ export function Combobox({
       <div className="relative">
         <input
           ref={inputRef}
+          id={inputId}
           type="text"
           role="combobox"
           aria-expanded={isOpen}

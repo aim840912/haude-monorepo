@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { PageLoading } from '../components/ListPage'
 import { productsApi, stockAlertsApi } from '../services/api'
 import { useToast } from '@haude/client/toast'
 import logger from '../lib/logger'
@@ -121,11 +122,7 @@ export function StockAlertsPage() {
   }
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   if (loadError) {

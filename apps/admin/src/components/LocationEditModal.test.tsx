@@ -37,7 +37,7 @@ describe('LocationEditModal', () => {
 
   beforeEach(() => {
     onUpdate.mockClear()
-    render(<LocationEditModal location={shop} isOpen isLoading={false} onClose={vi.fn()} onUpdate={onUpdate} />, {
+    render(<LocationEditModal location={shop} isLoading={false} onClose={vi.fn()} onUpdate={onUpdate} onDelete={vi.fn()} />, {
       wrapper: createQueryWrapper(),
     })
   })

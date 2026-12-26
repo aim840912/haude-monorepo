@@ -1,346 +1,202 @@
-/**
- * ProductEditModal 元件單元測試
- *
- * 測試功能：
- * - 基本渲染（新增/編輯/草稿模式）
- * - 表單欄位渲染
- * - 表單驗證
- * - 關閉功能
- * - Loading 狀態
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { ProductEditModal } from './ProductEditModal'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { Product } from '@haude/types'
+import { productImagesApi } from '../services/api'
 import { createQueryWrapper } from '../test/query-wrapper'
+import { ProductEditModal } from './ProductEditModal'
 
-// Mock ImageManager 元件
-vi.mock('./ImageManager', () => ({
-  ImageManager: () => <div data-testid="product-image-manager">產品圖片管理器</div>,
-}))
-
-// Mock productImagesApi
 vi.mock('../services/api', () => ({
-  productImagesApi: {
-    getImages: vi.fn().mockResolvedValue({ data: [] }),
-    deleteImage: vi.fn().mockResolvedValue({}),
-  },
+  productImagesApi: { getImages: vi.fn(), deleteImage: vi.fn(), getUploadUrl: vi.fn(), addImage: vi.fn() },
 }))
+vi.mock('../lib/logger', () => ({ default: { error: vi.fn() } }))
 
-// Mock logger
-vi.mock('../lib/logger', () => ({
-  default: {
-    error: vi.fn(),
-    info: vi.fn(),
-    warn: vi.fn(),
-  },
-}))
-
-// 建立 Mock 產品
-function createMockProduct(overrides: Partial<Product> = {}): Product {
-  return {
-    id: 'prod-123',
-    name: '阿里山烏龍茶',
-    description: '高山茶區種植的優質烏龍茶',
-    category: '茶葉',
-    price: 1200,
-    stock: 50,
-    isActive: true,
-    isDraft: false,
-    images: [],
-    createdAt: '2026-01-01T00:00:00Z',
-    updatedAt: '2026-01-15T00:00:00Z',
-    ...overrides,
-  }
+const product: Product = {
+  id: 'prod-123',
+  name: '阿里山烏龍茶',
+  description: '高山茶區種植的優質烏龍茶',
+  category: '茶葉',
+  price: 1200,
+  stock: 50,
+  isActive: true,
+  isDraft: false,
+  images: [],
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-15T00:00:00Z',
 }
+const draft: Product = { ...product, name: '新產品草稿', description: '', category: '', price: 0, stock: 0, isDraft: true }
 
-describe('ProductEditModal', () => {
-  const mockOnClose = vi.fn()
-  const mockOnCreate = vi.fn()
-  const mockOnUpdate = vi.fn()
-  const mockOnDelete = vi.fn()
+const onClose = vi.fn()
+const onUpdate = vi.fn()
+const onDelete = vi.fn()
 
-  const defaultProps = {
-    product: null,
-    isOpen: true,
-    isLoading: false,
-    onClose: mockOnClose,
-    onCreate: mockOnCreate,
-    onUpdate: mockOnUpdate,
-    onDelete: mockOnDelete,
-  }
+function open(record: Product = product, isLoading = false) {
+  render(
+    <ProductEditModal
+      product={record}
+      isLoading={isLoading}
+      onClose={onClose}
+      onUpdate={onUpdate}
+      onDelete={onDelete}
+    />,
+    { wrapper: createQueryWrapper() }
+  )
+}
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mockOnCreate.mockResolvedValue(true)
-    mockOnUpdate.mockResolvedValue(true)
-    mockOnDelete.mockResolvedValue({ success: true })
+beforeEach(() => {
+  vi.clearAllMocks()
+  onUpdate.mockResolvedValue(true)
+  onDelete.mockResolvedValue({ success: true })
+  vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [] } as never)
+  vi.mocked(productImagesApi.deleteImage).mockResolvedValue({} as never)
+})
+
+describe('編輯產品', () => {
+  it('填入現有資料', () => {
+    open()
+
+    expect(screen.getByRole('dialog', { name: '編輯產品' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/產品名稱/)).toHaveValue('阿里山烏龍茶')
+    expect(screen.getByLabelText(/分類/)).toHaveValue('茶葉')
+    expect(screen.getByLabelText(/價格/)).toHaveValue(1200)
+    expect(screen.getByLabelText(/庫存/)).toHaveValue(50)
+    expect(screen.getByLabelText(/產品描述/)).toHaveValue('高山茶區種植的優質烏龍茶')
+    expect(screen.getByRole('radio', { name: '上架' })).toBeChecked()
   })
 
-  // ========================================
-  // 基本渲染測試
-  // ========================================
+  it('送出修改；沒改庫存就不送，避免蓋掉開著視窗時賣出的數量', async () => {
+    open()
+    type(/價格/, '999')
+    fireEvent.click(screen.getByRole('radio', { name: '下架' }))
+    fireEvent.click(button('儲存變更'))
 
-  describe('基本渲染', () => {
-    it('isOpen 為 false 時不應該渲染對話框', () => {
-      render(<ProductEditModal {...defaultProps} isOpen={false} />, { wrapper: createQueryWrapper() })
-      expect(screen.queryByText('新增產品')).not.toBeInTheDocument()
-    })
-
-    it('新增模式應該顯示新增產品標題', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={null} />, { wrapper: createQueryWrapper() })
-      })
-      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新增產品')
-    })
-
-    it('編輯模式應該顯示編輯產品標題', async () => {
-      const product = createMockProduct()
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
-      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('編輯產品')
-    })
-
-    it('草稿模式應該顯示新增產品標題', async () => {
-      const product = createMockProduct({ isDraft: true })
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
-      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('新增產品')
-    })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const [id, data] = onUpdate.mock.calls[0]
+    expect(id).toBe('prod-123')
+    expect(data).toMatchObject({ price: 999, isActive: false })
+    expect(data).not.toHaveProperty('stock')
+    expect(data).not.toHaveProperty('isDraft')
   })
 
-  // ========================================
-  // 表單欄位測試
-  // ========================================
+  it('改了庫存才送出庫存', async () => {
+    open()
+    type(/庫存/, '30')
+    fireEvent.click(button('儲存變更'))
 
-  describe('表單欄位', () => {
-    it('應該渲染所有必要欄位標籤', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
-
-      expect(screen.getByText(/產品名稱/)).toBeInTheDocument()
-      expect(screen.getByText(/分類/)).toBeInTheDocument()
-      expect(screen.getByText(/價格/)).toBeInTheDocument()
-      expect(screen.getByText(/庫存/)).toBeInTheDocument()
-      expect(screen.getByText(/產品描述/)).toBeInTheDocument()
-      expect(screen.getByText(/上架狀態/)).toBeInTheDocument()
-    })
-
-    it('編輯模式應該填入現有產品資料', async () => {
-      const product = createMockProduct({
-        name: '日月潭紅茶',
-        category: '紅茶',
-        price: 800,
-        stock: 30,
-        description: '台灣日月潭特產',
-      })
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
-
-      expect(screen.getByDisplayValue('日月潭紅茶')).toBeInTheDocument()
-      expect(screen.getByDisplayValue('紅茶')).toBeInTheDocument()
-      expect(screen.getByDisplayValue('800')).toBeInTheDocument()
-      expect(screen.getByDisplayValue('30')).toBeInTheDocument()
-      expect(screen.getByDisplayValue('台灣日月潭特產')).toBeInTheDocument()
-    })
-
-    it('編輯模式應該顯示產品圖片管理器', async () => {
-      const product = createMockProduct()
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
-
-      expect(await screen.findByTestId('product-image-manager')).toBeInTheDocument()
-    })
-
-    it('新增模式不應該顯示產品圖片管理器', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={null} />, { wrapper: createQueryWrapper() })
-      })
-
-      expect(screen.queryByTestId('product-image-manager')).not.toBeInTheDocument()
-    })
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith('prod-123', expect.objectContaining({ stock: 30 })))
   })
 
-  // ========================================
-  // 表單驗證測試
-  // ========================================
+  it('名稱空白時說明原因，不送出', () => {
+    open()
+    type(/產品名稱/, ' ')
+    fireEvent.click(button('儲存變更'))
 
-  describe('表單驗證', () => {
-    it('產品名稱為空時應該顯示錯誤', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
-
-      const submitButton = screen.getByRole('button', { name: '新增產品' })
-      fireEvent.click(submitButton)
-
-      expect(screen.getByText('產品名稱不能為空')).toBeInTheDocument()
-      expect(mockOnCreate).not.toHaveBeenCalled()
-    })
-
-    it('有產品名稱時應該能提交', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
-
-      const textboxes = screen.getAllByRole('textbox')
-      fireEvent.change(textboxes[0], { target: { value: '測試產品' } })
-
-      const submitButton = screen.getByRole('button', { name: '新增產品' })
-      await act(async () => {
-        fireEvent.click(submitButton)
-      })
-
-      await waitFor(() => {
-        expect(mockOnCreate).toHaveBeenCalled()
-      })
-    })
+    expect(screen.getByRole('alert')).toHaveTextContent('產品名稱不能為空')
+    expect(onUpdate).not.toHaveBeenCalled()
   })
 
-  // ========================================
-  // Loading 狀態測試
-  // ========================================
+  it('儲存失敗時視窗留著並顯示錯誤', async () => {
+    onUpdate.mockResolvedValue(false)
+    open()
+    fireEvent.click(button('儲存變更'))
 
-  describe('Loading 狀態', () => {
-    it('isLoading 為 true 時輸入框應該禁用', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
-      })
-
-      const textboxes = screen.getAllByRole('textbox')
-      textboxes.forEach(input => {
-        expect(input).toBeDisabled()
-      })
-    })
-
-    it('isLoading 為 true 時提交按鈕應該顯示「儲存中...」', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
-      })
-
-      expect(screen.getByRole('button', { name: /儲存中/i })).toBeInTheDocument()
-    })
-
-    it('isLoading 為 true 時按鈕應該被禁用', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} isLoading={true} />, { wrapper: createQueryWrapper() })
-      })
-
-      const buttons = screen.getAllByRole('button')
-      buttons.forEach(button => {
-        expect(button).toBeDisabled()
-      })
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('儲存失敗')
+    expect(onClose).not.toHaveBeenCalled()
   })
 
-  // ========================================
-  // 上架狀態測試
-  // ========================================
+  it('儲存中不能編輯、關閉或重複送出', () => {
+    open(product, true)
 
-  describe('上架狀態', () => {
-    it('預設應該選擇「上架」', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
+    expect(button(/儲存中/)).toBeDisabled()
+    expect(button('取消')).toBeDisabled()
+    expect(button('關閉')).toBeDisabled()
+    expect(screen.getByLabelText(/產品名稱/)).toBeDisabled()
+  })
+})
 
-      const activeRadio = screen.getByRole('radio', { name: '上架' }) as HTMLInputElement
-      expect(activeRadio.checked).toBe(true)
-    })
+describe('新增產品（草稿）', () => {
+  it('名稱留空讓人填，存檔後變成正式產品', async () => {
+    open(draft)
+    expect(screen.getByLabelText(/產品名稱/)).toHaveValue('')
 
-    it('可以切換為「下架」', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
+    type(/產品名稱/, '新茶')
+    fireEvent.click(button('新增產品'))
 
-      const inactiveRadio = screen.getByRole('radio', { name: '下架' })
-      fireEvent.click(inactiveRadio)
-
-      expect((inactiveRadio as HTMLInputElement).checked).toBe(true)
-    })
-
-    it('編輯模式應該顯示現有上架狀態', async () => {
-      const product = createMockProduct({ isActive: false })
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
-
-      const inactiveRadio = screen.getByRole('radio', { name: '下架' }) as HTMLInputElement
-      expect(inactiveRadio.checked).toBe(true)
-    })
+    await waitFor(() =>
+      expect(onUpdate).toHaveBeenCalledWith('prod-123', expect.objectContaining({ name: '新茶', isDraft: false }))
+    )
   })
 
-  // ========================================
-  // 表單欄位變更測試
-  // ========================================
+  it('取消時刪掉整筆草稿', async () => {
+    open(draft)
+    fireEvent.click(button('取消'))
 
-  describe('表單欄位變更', () => {
-    it('應該能更新產品名稱', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(onDelete).toHaveBeenCalledWith('prod-123')
+  })
+})
 
-      const textboxes = screen.getAllByRole('textbox')
-      fireEvent.change(textboxes[0], { target: { value: '新茶品' } })
-      expect(textboxes[0]).toHaveValue('新茶品')
-    })
+describe('圖片', () => {
+  const image = (id: string) => ({ id, storageUrl: `https://example.com/${id}.jpg`, altText: id })
+  const deletedIds = () => vi.mocked(productImagesApi.deleteImage).mock.calls.map(([, id]) => id)
 
-    it('應該能更新價格', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
+  it('標記刪除不會送出表單；儲存時才真的刪', async () => {
+    vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [image('old')] } as never)
+    open()
 
-      const spinbuttons = screen.getAllByRole('spinbutton')
-      fireEvent.change(spinbuttons[0], { target: { value: '999' } })
-      expect(spinbuttons[0]).toHaveValue(999)
-    })
+    fireEvent.click(await screen.findByRole('button', { name: '刪除圖片 old' }))
+    expect(onUpdate).not.toHaveBeenCalled()
+    expect(deletedIds()).toEqual([])
 
-    it('應該能更新描述', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
-
-      const textboxes = screen.getAllByRole('textbox')
-      fireEvent.change(textboxes[1], { target: { value: '這是產品描述' } })
-      expect(textboxes[1]).toHaveValue('這是產品描述')
-    })
+    fireEvent.click(button('儲存變更'))
+    await waitFor(() => expect(onUpdate).toHaveBeenCalled())
+    expect(deletedIds()).toEqual(['old'])
   })
 
-  // ========================================
-  // 按鈕測試
-  // ========================================
+  it('取消時不刪原有圖片，即使已標記', async () => {
+    vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [image('old')] } as never)
+    open()
 
-  describe('按鈕', () => {
-    it('應該顯示取消和提交按鈕', async () => {
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} />, { wrapper: createQueryWrapper() })
-      })
+    fireEvent.click(await screen.findByRole('button', { name: '刪除圖片 old' }))
+    fireEvent.click(button('取消'))
 
-      expect(screen.getByRole('button', { name: '取消' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: '新增產品' })).toBeInTheDocument()
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(deletedIds()).toEqual([])
+  })
+
+  it('剛上傳又標記刪除的圖片，取消時也會清掉', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
+    vi.mocked(productImagesApi.getUploadUrl).mockResolvedValue({
+      data: { uploadUrl: 'u', filePath: 'f', publicUrl: 'p' },
+    } as never)
+    vi.mocked(productImagesApi.addImage).mockResolvedValue({ data: { id: 'new' } } as never)
+    open()
+    await screen.findByText('尚未上傳任何圖片')
+    vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [image('new')] } as never)
+
+    fireEvent.change(document.querySelector('input[type=file]')!, {
+      target: { files: [new File(['x'], 'tea.png', { type: 'image/png' })] },
     })
+    fireEvent.click(await screen.findByRole('button', { name: '刪除圖片 new' }))
+    fireEvent.click(button('取消'))
 
-    it('編輯模式提交按鈕應該顯示「儲存變更」', async () => {
-      const product = createMockProduct()
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(deletedIds()).toEqual(['new'])
+    vi.unstubAllGlobals()
+  })
 
-      expect(screen.getByRole('button', { name: '儲存變更' })).toBeInTheDocument()
-    })
+  it('圖片刪了但更新失敗，再按一次儲存不會重複刪同一張', async () => {
+    vi.mocked(productImagesApi.getImages).mockResolvedValue({ data: [image('old')] } as never)
+    onUpdate.mockResolvedValueOnce(false)
+    open()
 
-    it('草稿模式提交按鈕應該顯示「新增產品」', async () => {
-      const product = createMockProduct({ isDraft: true })
-      await act(async () => {
-        render(<ProductEditModal {...defaultProps} product={product} />, { wrapper: createQueryWrapper() })
-      })
+    fireEvent.click(await screen.findByRole('button', { name: '刪除圖片 old' }))
+    fireEvent.click(button('儲存變更'))
+    await screen.findByText(/儲存失敗/)
+    fireEvent.click(button('儲存變更'))
 
-      expect(screen.getByRole('button', { name: '新增產品' })).toBeInTheDocument()
-    })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(deletedIds()).toEqual(['old'])
   })
 })

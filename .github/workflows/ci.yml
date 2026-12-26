@@ -74,6 +74,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://placeholder:placeholder@localhost:5432/placeholder
 
+      # Fails when copied code passes the limit in .jscpd.json: extract the shared part instead
+      - name: Check for duplicated code
+        run: pnpm duplicates
+
       - name: Security Audit
         run: pnpm audit --audit-level=high
         continue-on-error: true

@@ -145,7 +145,10 @@ haude-monorepo/               # Monorepo 根目錄
 
 - **共用型別**：使用 `import { Product } from '@haude/types'`。⛔ API 回傳或接收的資料，不要在 web／admin 另外定義一份：以前各寫一份，前台讀了 API 沒有的 `coordinates`，門市地圖一直沒有標記
 - **加欄位的順序**：`schema.prisma` → DTO → `packages/types`。三邊欄位不一致時 `pnpm type-check` 會在 `apps/api/src/shared-types.contract.ts` 報錯；新資料表或新 DTO 也加進那個檔案
-- **前後台共用的瀏覽器程式**：放 `packages/client`（登入更新、Toast、系統公告），以 TypeScript 原始碼提供、不需建置。API 不可引用它
+- **前後台共用的瀏覽器程式**：放 `packages/client`（登入更新、Toast、系統公告、狀態顯示），以 TypeScript 原始碼提供、不需建置。API 不可引用它
+- **狀態與等級的名稱、顏色**：訂單／付款／活動狀態、會員等級、導覽類型的中文名稱在 `packages/types`（API 也用），顏色與圖示在 `@haude/client/status-display`。⛔ 不要在頁面裡另寫一份對照表：以前寫了 20 幾份，「已取消」在訂單頁是灰色、儀表板是紅色
+- **店家規則**（運費、折扣、期限）：前後台都要用到的算式放 `packages/types`（例：`shipping.ts`），API 計價和畫面顯示呼叫同一個函式
+- **重複的程式碼**：CI 會跑 `pnpm duplicates`（jscpd），重複率超過 `.jscpd.json` 的門檻就失敗（2026-12-26 為 1%）。先抽共用再加功能，⛔ 不要調高門檻
 - **沒人用的檔案**：CI 會跑 `pnpm unused`（knip），有檔案沒被引用就失敗。確定要留的寫進 `knip.json` 的 `entry`
 - **內部依賴**：在 package.json 使用 `"@haude/types": "workspace:*"`
 - **啟動指令**：使用 `pnpm dev` 統一啟動，或用 `--filter` 指定專案

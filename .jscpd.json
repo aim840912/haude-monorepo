@@ -1,0 +1,8 @@
+{
+  "threshold": 1.5,
+  "minLines": 8,
+  "minTokens": 60,
+  "format": ["typescript", "tsx"],
+  "ignore": ["**/*.test.*", "**/*.spec.*", "**/test/**", "**/mocks/**", "**/dist/**", "**/node_modules/**"],
+  "reporters": ["console"]
+}

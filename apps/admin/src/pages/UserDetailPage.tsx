@@ -20,6 +20,7 @@ import {
   Ban,
 } from 'lucide-react'
 import { MEMBER_LEVEL_DISPLAY } from '@haude/client/status-display'
+import { PageLoading } from '../components/ListPage'
 import { useMemberDetail } from '../hooks/useMembers'
 import { useUser, type UpdateUserData, type UserRole } from '../hooks/useUsers'
 import { membersApi, usersApi, MemberLevel } from '../services/api'
@@ -187,11 +188,7 @@ export function UserDetailPage() {
   }
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600" />
-      </div>
-    )
+    return <PageLoading />
   }
 
   if (error || !member) {

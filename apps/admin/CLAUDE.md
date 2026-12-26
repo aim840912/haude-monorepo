@@ -73,32 +73,20 @@ src/
 
 ## 開發規範
 
-### 元件結構
+### 新增管理頁
 
-所有元件都是 Client Component（Vite 不區分 Server/Client）：
+一頁 = 一個資料 hook + `ListPage` + 一個編輯視窗。⛔ 不要複製現有頁面整份來改，照下表組：
 
-```tsx
-import { useState, useEffect } from 'react'
-import { useProducts } from '../hooks/useProducts'
+| 需要 | 用 | 範例 |
+|------|----|------|
+| 標題、重新整理、新增鈕、搜尋、表格、載入與錯誤畫面 | `components/ListPage.tsx`（單獨要載入／錯誤畫面：`PageLoading`、`PageError`） | `pages/SchedulesPage.tsx` |
+| 編輯視窗的外框與按鈕 | `components/edit/EditModal.tsx`，儲存中會自動停用裡面所有欄位 | `components/ScheduleEditModal.tsx` |
+| 欄位 | `components/edit/fields.tsx` + `useFormFields` 的 `bind('欄位名')` | 同上 |
+| 有圖片的資料（先建草稿、取消時清理圖片） | `useDraftEditor` + `useEntityEditor` + `EntityImages` | `components/ProductEditModal.tsx` |
+| 狀態標籤 | `@haude/client/status-display` | `pages/OrdersPage.tsx` |
 
-export function ProductsPage() {
-  const { products, isLoading, error } = useProducts()
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
-
-  if (isLoading) return <LoadingSpinner />
-  if (error) return <ErrorMessage error={error} />
-
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-4">產品管理</h1>
-      <ProductTable
-        products={products}
-        onSelect={setSelectedProduct}
-      />
-    </div>
-  )
-}
-```
+- 編輯視窗用 `{editing && <XxxEditModal … />}` 掛載：表單只在掛載時讀一次初始值
+- 表單裡的按鈕一律寫 `type="button"`，沒寫的話按下去會送出整張表單
 
 ### 路由配置
 
