@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getTourStatus } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { FarmTour } from '@/types/farm-tour'
 
@@ -18,6 +19,8 @@ interface FarmTourCardProps {
 export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
   const availableSpots = tour.maxParticipants - tour.currentParticipants
   const isFull = availableSpots <= 0
+  const status = getTourStatus(tour)
+  const canBook = status === 'upcoming' && !isFull
 
   const typeLabels: Record<FarmTour['type'], string> = {
     harvest: '採收體驗',
@@ -61,8 +64,8 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
 
         {/* 狀態標籤 */}
         <div className="absolute top-3 left-3">
-          <span className={cn('px-3 py-1 rounded-full text-xs font-medium', statusColors[tour.status])}>
-            {statusLabels[tour.status]}
+          <span className={cn('px-3 py-1 rounded-full text-xs font-medium', statusColors[status])}>
+            {statusLabels[status]}
           </span>
         </div>
 
@@ -115,12 +118,12 @@ export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
           <span
             className={cn(
               'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-              isFull
-                ? 'bg-gray-100 text-gray-400'
-                : 'bg-green-100 text-green-800 group-hover:bg-green-700 group-hover:text-white'
+              canBook
+                ? 'bg-green-100 text-green-800 group-hover:bg-green-700 group-hover:text-white'
+                : 'bg-gray-100 text-gray-400'
             )}
           >
-            {isFull ? '已額滿' : '立即報名'}
+            {status !== 'upcoming' ? statusLabels[status] : isFull ? '已額滿' : '立即報名'}
           </span>
         </div>
 

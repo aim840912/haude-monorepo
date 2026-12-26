@@ -278,6 +278,7 @@ describe('FarmToursService', () => {
 
     const openTour = {
       id: bookingDto.tourId,
+      date: new Date('2099-01-01'),
       maxParticipants: 20,
       currentParticipants: 5,
       isActive: true,
@@ -358,6 +359,47 @@ describe('FarmToursService', () => {
         BadRequestException,
       );
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    describe('行程日期（以台灣時間為準）', () => {
+      // 2026-03-10 00:30 in Taiwan, still 2026-03-09 in UTC
+      beforeEach(() => {
+        jest.useFakeTimers({ now: new Date('2026-03-09T16:30:00Z') });
+      });
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('昨天的行程不可預約，即使狀態仍是 upcoming', async () => {
+        mockPrismaService.farmTour.findUnique.mockResolvedValue({
+          ...openTour,
+          date: new Date('2026-03-09'),
+        });
+
+        await expect(service.createBooking(userId, bookingDto)).rejects.toThrow(
+          '此行程已結束，無法預約',
+        );
+        expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      });
+
+      it('今天的行程仍可預約', async () => {
+        mockPrismaService.farmTour.findUnique.mockResolvedValue({
+          ...openTour,
+          date: new Date('2026-03-10'),
+        });
+        runInteractiveTransaction();
+        mockPrismaService.farmTour.update.mockResolvedValue({
+          currentParticipants: 7,
+          maxParticipants: 20,
+        });
+        mockPrismaService.farmTourBooking.create.mockResolvedValue({
+          id: 'booking-new',
+        });
+
+        await expect(
+          service.createBooking(userId, bookingDto),
+        ).resolves.toHaveProperty('id', 'booking-new');
+      });
     });
 
     it('名額不足應拋出 BadRequestException', async () => {

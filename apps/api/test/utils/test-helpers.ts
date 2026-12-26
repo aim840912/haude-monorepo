@@ -940,7 +940,8 @@ export function createMockFarmTour(
     id: 'farm-tour-1',
     name: '茶園體驗之旅',
     description: '體驗茶園採摘與製茶過程',
-    date: new Date('2024-03-15'),
+    // Far future: bookings are refused once the date has passed
+    date: new Date('2099-03-15'),
     startTime: '09:00',
     duration: 180,
     maxParticipants: 20,

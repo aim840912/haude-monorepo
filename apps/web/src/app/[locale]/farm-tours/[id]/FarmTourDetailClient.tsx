@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useFarmTourBooking } from '@/hooks/useFarmTours'
 import { useAuthStore } from '@/stores/authStore'
+import { getTourStatus } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
 
 // 農場體驗資料型別（從 Server Component 傳入）
@@ -37,7 +38,11 @@ export interface FarmTourData {
 
 interface FarmTourDetailClientProps {
   tour: FarmTourData
+  /** Status when the HTML was generated; the page is cached, so it can be out of date */
+  initialStatus: FarmTourData['status']
 }
+
+const subscribeNever = () => () => {}
 
 const statusLabels = {
   upcoming: '即將開始',
@@ -65,8 +70,14 @@ const typeLabels = {
  *
  * 處理互動功能：預約等
  */
-export function FarmTourDetailClient({ tour }: FarmTourDetailClientProps) {
+export function FarmTourDetailClient({ tour, initialStatus }: FarmTourDetailClientProps) {
   const router = useRouter()
+  // Hydrate with the cached status, then switch to today's without a mismatch
+  const status = useSyncExternalStore(
+    subscribeNever,
+    () => getTourStatus(tour),
+    () => initialStatus
+  )
   const { isAuthenticated } = useAuthStore()
   const { createBooking, isSubmitting, error: bookingError } = useFarmTourBooking({ autoFetch: false })
   const [bookingSuccess, setBookingSuccess] = useState(false)
@@ -126,8 +137,8 @@ export function FarmTourDetailClient({ tour }: FarmTourDetailClientProps) {
             {/* 標題和狀態 */}
             <div>
               <div className="flex items-center gap-3 mb-3">
-                <span className={cn('px-3 py-1 rounded-full text-sm font-medium', statusColors[tour.status])}>
-                  {statusLabels[tour.status]}
+                <span className={cn('px-3 py-1 rounded-full text-sm font-medium', statusColors[status])}>
+                  {statusLabels[status]}
                 </span>
                 <span className="text-sm text-gray-500 dark:text-text-tertiary">{typeLabels[tour.type]}</span>
               </div>
@@ -205,10 +216,10 @@ export function FarmTourDetailClient({ tour }: FarmTourDetailClientProps) {
 
               <button
                 onClick={handleBook}
-                disabled={isSubmitting || tour.status !== 'upcoming' || bookingSuccess}
+                disabled={isSubmitting || status !== 'upcoming' || bookingSuccess}
                 className={cn(
                   'w-full py-3 rounded-lg font-medium transition-colors',
-                  tour.status === 'upcoming' && !bookingSuccess
+                  status === 'upcoming' && !bookingSuccess
                     ? 'bg-green-700 text-white hover:bg-green-800'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                 )}
@@ -220,8 +231,8 @@ export function FarmTourDetailClient({ tour }: FarmTourDetailClientProps) {
                   </span>
                 ) : bookingSuccess ? (
                   '已預約'
-                ) : tour.status !== 'upcoming' ? (
-                  '無法預約'
+                ) : status !== 'upcoming' ? (
+                  status === 'completed' ? '已結束' : '無法預約'
                 ) : !isAuthenticated ? (
                   '登入後預約'
                 ) : (
@@ -229,7 +240,7 @@ export function FarmTourDetailClient({ tour }: FarmTourDetailClientProps) {
                 )}
               </button>
 
-              {tour.status === 'upcoming' && (
+              {status === 'upcoming' && (
                 <p className="mt-3 text-center text-sm text-gray-500">
                   剩餘 {tour.maxParticipants - tour.currentParticipants} 個名額
                 </p>

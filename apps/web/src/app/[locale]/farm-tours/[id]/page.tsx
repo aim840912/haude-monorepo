@@ -4,6 +4,7 @@ import { FarmTourDetailClient, type FarmTourData } from './FarmTourDetailClient'
 import { EventSchema, BreadcrumbSchema } from '@/components/seo'
 import { API_URL } from '@/lib/api-url'
 import { fetchDetail } from '@/lib/fetch-detail'
+import { getTourStatus } from '@/lib/farm-tour-status'
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://haude-tea.com'
 
 interface FarmTourDetailPageProps {
@@ -99,7 +100,7 @@ export default async function FarmTourDetailPage({ params }: FarmTourDetailPageP
       <BreadcrumbSchema items={breadcrumbs} />
 
       {/* 頁面內容 */}
-      <FarmTourDetailClient tour={tour} />
+      <FarmTourDetailClient tour={tour} initialStatus={getTourStatus(tour)} />
     </>
   )
 }

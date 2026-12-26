@@ -16,6 +16,7 @@ import {
 import { Prisma, FarmTourStatus, FarmTourType } from '@prisma/client';
 import { v4 as uuidv4 } from 'uuid';
 import { imageExtension } from '@/common/utils/image-extension';
+import { taiwanToday } from '@/common/utils/taiwan-date';
 
 // Storage bucket 名稱
 const FARM_TOUR_IMAGES_BUCKET = 'farm-tour-images';
@@ -48,15 +49,12 @@ export class FarmToursService {
    * 取得即將舉行的體驗
    */
   async findUpcoming() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
     return this.prisma.farmTour.findMany({
       where: {
         isActive: true,
         isDraft: false,
         status: FarmTourStatus.upcoming,
-        date: { gte: today },
+        date: { gte: taiwanToday() },
       },
       orderBy: { date: 'asc' },
     });
@@ -192,6 +190,10 @@ export class FarmToursService {
       tour.status !== FarmTourStatus.upcoming
     ) {
       throw new BadRequestException('此行程目前不開放預約');
+    }
+    // Nothing moves status past "upcoming" when the date passes
+    if (tour.date < taiwanToday()) {
+      throw new BadRequestException('此行程已結束，無法預約');
     }
 
     const availableSpots = tour.maxParticipants - tour.currentParticipants;
