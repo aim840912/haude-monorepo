@@ -6,7 +6,7 @@ import { test, expect, Page } from '@playwright/test'
  * check the tests would stay green while the API is down.
  */
 async function openProducts(page: Page) {
-  let products: { name: string; category: string }[] = []
+  let products: { id: string; name: string; category: string }[] = []
 
   // Read the body while intercepting: after a navigation the browser may have
   // already discarded it, which made page.waitForResponse() flaky here
@@ -103,55 +103,36 @@ test.describe('購物流程', () => {
 
   test.describe('產品詳情頁', () => {
     test('從產品列表進入產品詳情', async ({ page }) => {
-      await page.goto('/zh-TW/products')
+      const [product] = await openProducts(page)
 
-      // 等待產品載入
-      await page.waitForTimeout(3000)
+      // Cards navigate through a click handler; they are not links
+      await page.getByRole('heading', { name: product.name, exact: true }).click()
 
-      // 嘗試多種方式找到可點擊的產品連結
-      const productLinks = [
-        page.getByRole('link', { name: /查看詳情/i }).first(),
-        page.locator('a[href*="/products/"][href*="-"]').first(),  // 產品詳情連結通常有 UUID
-        page.locator('.product-image-wrapper').first().locator('..').locator('a').first()
-      ]
+      await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`))
 
-      let clicked = false
-      for (const link of productLinks) {
-        if (await link.isVisible().catch(() => false)) {
-          await link.click()
-          clicked = true
-          break
+      // The detail page fetches on the Next server, out of reach of page.route(),
+      // and shows the error page on a 429 from the shared quota. Reload past it,
+      // slowly: the 20-per-10s limit blocks for 10s and each reload costs quota.
+      test.slow()
+      const title = page.getByRole('heading', { level: 1, name: product.name })
+      await expect(async () => {
+        try {
+          await expect(title).toBeVisible()
+        } catch (error) {
+          await page.reload()
+          throw error
         }
-      }
-
-      // 等待導航
-      await page.waitForTimeout(1000)
-
-      // 如果成功點擊了連結，驗證導航到產品詳情頁
-      // 如果沒有產品可點擊（例如空的產品列表），跳過驗證
-      if (clicked) {
-        expect(page.url()).toMatch(/\/products\/[a-zA-Z0-9-]+/)
-      } else {
-        // 沒有產品可點擊時，至少確認頁面正常載入
-        console.log('沒有找到可點擊的產品連結，可能是產品列表為空')
-        expect(page.url()).toContain('/products')
-      }
+      }).toPass({ intervals: [3000], timeout: 40_000 })
     })
   })
 
   test.describe('首頁購物入口', () => {
-    test('首頁應該有產品區塊', async ({ page }) => {
+    test('首頁主視覺的選購按鈕導向產品頁', async ({ page }) => {
       await page.goto('/zh-TW')
 
-      // 等待頁面載入
-      await page.waitForTimeout(2000)
+      await page.getByRole('link', { name: '選購高山茶' }).click()
 
-      // 首頁通常會有「產品」或「商品」相關連結
-      const productLink = page.getByRole('link', { name: /產品|商品|茶葉/i }).first()
-
-      if (await productLink.isVisible()) {
-        await expect(productLink).toBeVisible()
-      }
+      await expect(page).toHaveURL(/\/products$/)
     })
 
     test('導航欄應包含購物車連結', async ({ page }) => {

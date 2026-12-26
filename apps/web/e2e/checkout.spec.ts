@@ -1,11 +1,42 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, Page } from '@playwright/test'
 
 /**
  * 結帳流程 E2E 測試
  *
- * 測試結帳頁面的顯示和表單功能
- * 注意：結帳頁面需要登入才能訪問（ProtectedRoute）
+ * The checkout page renders from localStorage and calls the API only on submit,
+ * so a fake session is enough here and nothing is written to the database.
+ * The real order -> stock round trip is covered by
+ * .claude/skills/verify-haude/order-flow.mjs.
  */
+
+const FAKE_AUTH = {
+  state: {
+    user: { id: '1', email: 'test@example.com', name: 'Test User', createdAt: '2025-01-01T00:00:00Z' },
+    isAuthenticated: true,
+  },
+  version: 1,
+}
+
+const CART_ITEM = {
+  id: '1',
+  productId: 'prod-1',
+  name: '測試茶葉',
+  price: 500,
+  quantity: 2,
+  maxQuantity: 10,
+}
+
+async function openCheckout(page: Page, items: (typeof CART_ITEM)[]) {
+  await page.evaluate(
+    ({ auth, cart }) => {
+      localStorage.setItem('auth-storage', JSON.stringify(auth))
+      localStorage.setItem('cart-storage', JSON.stringify(cart))
+    },
+    { auth: FAKE_AUTH, cart: { state: { items, lastUpdatedAt: Date.now() }, version: 0 } }
+  )
+  await page.goto('/zh-TW/checkout')
+}
+
 test.describe('結帳流程', () => {
   test.beforeEach(async ({ page }) => {
     // 每個測試前清除 localStorage
@@ -13,232 +44,99 @@ test.describe('結帳流程', () => {
     await page.evaluate(() => localStorage.clear())
   })
 
-  test.describe('未登入狀態', () => {
-    test('未登入時訪問結帳頁應重導向到登入頁', async ({ page }) => {
-      // 直接訪問結帳頁
-      await page.goto('/zh-TW/checkout')
+  test('未登入時重導向到登入頁，並保留原始目標 URL', async ({ page }) => {
+    await page.goto('/zh-TW/checkout')
 
-      // 等待重導向
-      await page.waitForTimeout(2000)
-
-      // 應該被重導向到登入頁或顯示登入提示
-      const isOnLoginPage = page.url().includes('/login')
-      const hasLoginPrompt = await page.getByText(/登入|請先登入/i).isVisible().catch(() => false)
-
-      expect(isOnLoginPage || hasLoginPrompt).toBeTruthy()
-    })
-
-    test('重導向後應保留原始目標 URL', async ({ page }) => {
-      await page.goto('/zh-TW/checkout')
-
-      // 等待重導向
-      await page.waitForTimeout(2000)
-
-      // 如果被重導向到登入頁，檢查 URL 參數
-      if (page.url().includes('/login')) {
-        // URL 應包含 from 參數指向 checkout
-        expect(page.url()).toMatch(/from=.*checkout|redirect=.*checkout|[\?&].*checkout/i)
-      }
-    })
+    await expect(page).toHaveURL(/\/login\?from=[^&]*checkout/)
   })
 
-  test.describe('購物車為空', () => {
-    test('購物車為空時結帳頁應顯示提示', async ({ page }) => {
-      // 首先模擬登入狀態（設置 localStorage）
-      await page.evaluate(() => {
-        localStorage.setItem('auth-storage', JSON.stringify({
-          state: {
-            user: { id: '1', email: 'test@example.com', name: 'Test User' },
-            isAuthenticated: true
-          }
-        }))
-      })
+  test('購物車為空時顯示提示與瀏覽產品連結', async ({ page }) => {
+    await openCheckout(page, [])
 
-      // 訪問結帳頁
-      await page.goto('/zh-TW/checkout')
-      await page.waitForTimeout(2000)
-
-      // 如果購物車為空，應顯示提示
-      const emptyMessage = page.getByText(/購物車是空的/i).or(page.getByText(/請先將商品加入購物車/i))
-      const browseButton = page.getByRole('link', { name: /瀏覽產品/i })
-
-      // 驗證空購物車狀態的處理
-      const hasEmptyState = await emptyMessage.isVisible().catch(() => false)
-      const hasBrowseLink = await browseButton.isVisible().catch(() => false)
-
-      // 結帳頁應該處理空購物車的情況
-      expect(hasEmptyState || hasBrowseLink).toBeTruthy()
-    })
+    await expect(page.getByRole('heading', { name: '購物車是空的' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '瀏覽產品' })).toBeVisible()
   })
 
-  test.describe('結帳頁面元素', () => {
-    test('結帳頁應該有返回購物車按鈕', async ({ page }) => {
-      // 模擬已登入且有購物車內容
-      await page.evaluate(() => {
-        // 設置認證狀態
-        localStorage.setItem('auth-storage', JSON.stringify({
-          state: {
-            user: { id: '1', email: 'test@example.com', name: 'Test User' },
-            isAuthenticated: true
-          }
-        }))
+  test('返回購物車按鈕導向購物車頁', async ({ page }) => {
+    await openCheckout(page, [CART_ITEM])
 
-        // 設置購物車內容
-        localStorage.setItem('cart-storage', JSON.stringify({
-          state: {
-            items: [{
-              id: '1',
-              productId: 'prod-1',
-              name: '測試茶葉',
-              price: 500,
-              quantity: 1,
-              image: null
-            }]
-          }
-        }))
-      })
+    await page.getByRole('button', { name: '返回購物車' }).click()
 
-      await page.goto('/zh-TW/checkout')
-      await page.waitForTimeout(2000)
-
-      // 檢查返回購物車按鈕
-      const backButton = page.getByRole('button', { name: /返回購物車/i })
-        .or(page.getByText(/返回購物車/i))
-
-      // 頁面應該有返回按鈕或被重導向
-      const hasBackButton = await backButton.isVisible().catch(() => false)
-      const isOnLoginPage = page.url().includes('/login')
-      const isOnCheckout = page.url().includes('/checkout')
-
-      // 結帳頁應該顯示或被正確處理
-      expect(hasBackButton || isOnLoginPage || isOnCheckout).toBeTruthy()
-    })
+    await expect(page).toHaveURL(/\/cart$/)
   })
 
-  test.describe('結帳表單', () => {
-    test('結帳頁應包含收件人資訊表單欄位', async ({ page }) => {
-      // 模擬已登入且有購物車內容
-      await page.evaluate(() => {
-        localStorage.setItem('auth-storage', JSON.stringify({
-          state: {
-            user: { id: '1', email: 'test@example.com', name: 'Test User' },
-            isAuthenticated: true
-          }
-        }))
+  test('訂單摘要顯示商品、件數與總計', async ({ page }) => {
+    await openCheckout(page, [CART_ITEM])
 
-        localStorage.setItem('cart-storage', JSON.stringify({
-          state: {
-            items: [{
-              id: '1',
-              productId: 'prod-1',
-              name: '測試茶葉',
-              price: 500,
-              quantity: 1,
-              image: null
-            }]
-          }
-        }))
-      })
-
-      await page.goto('/zh-TW/checkout')
-      await page.waitForTimeout(2000)
-
-      // 如果在結帳頁面，檢查表單欄位或頁面內容
-      if (page.url().includes('/checkout') && !page.url().includes('/login')) {
-        // 檢查常見的結帳相關元素（更寬鬆的匹配）
-        const checkoutContent = page.getByText(/結帳|收件|配送|付款|訂單/i)
-        const formInputs = page.locator('input[type="text"], input[type="tel"], textarea')
-
-        // 至少應該有結帳相關內容或表單欄位
-        const hasCheckoutContent = await checkoutContent.first().isVisible().catch(() => false)
-        const hasFormInputs = await formInputs.first().isVisible().catch(() => false)
-
-        // 結帳頁應該有相關內容或表單
-        expect(hasCheckoutContent || hasFormInputs).toBeTruthy()
-      }
-    })
-
-    test('應該有付款方式選擇', async ({ page }) => {
-      // 模擬已登入且有購物車內容
-      await page.evaluate(() => {
-        localStorage.setItem('auth-storage', JSON.stringify({
-          state: {
-            user: { id: '1', email: 'test@example.com', name: 'Test User' },
-            isAuthenticated: true
-          }
-        }))
-
-        localStorage.setItem('cart-storage', JSON.stringify({
-          state: {
-            items: [{
-              id: '1',
-              productId: 'prod-1',
-              name: '測試茶葉',
-              price: 500,
-              quantity: 1,
-              image: null
-            }]
-          }
-        }))
-      })
-
-      await page.goto('/zh-TW/checkout')
-      await page.waitForTimeout(2000)
-
-      // 如果在結帳頁面
-      if (page.url().includes('/checkout') && !page.url().includes('/login')) {
-        // 檢查付款方式相關元素
-        const paymentSection = page.getByText(/付款方式|付款|Payment/i)
-        const hasPaymentSection = await paymentSection.first().isVisible().catch(() => false)
-
-        // 結帳頁應該有付款方式選擇
-        if (hasPaymentSection) {
-          expect(hasPaymentSection).toBeTruthy()
-        }
-      }
-    })
+    await expect(page.getByRole('heading', { name: '訂單摘要' })).toBeVisible()
+    await expect(page.getByText('測試茶葉')).toBeVisible()
+    await expect(page.getByText('小計（2 件）')).toBeVisible()
+    await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 1,000')
   })
 
-  test.describe('訂單摘要', () => {
-    test('結帳頁應顯示訂單摘要', async ({ page }) => {
-      // 模擬已登入且有購物車內容
-      await page.evaluate(() => {
-        localStorage.setItem('auth-storage', JSON.stringify({
-          state: {
-            user: { id: '1', email: 'test@example.com', name: 'Test User' },
-            isAuthenticated: true
-          }
-        }))
+  test('付款方式只開放電話確認訂單', async ({ page }) => {
+    await openCheckout(page, [CART_ITEM])
 
-        localStorage.setItem('cart-storage', JSON.stringify({
-          state: {
-            items: [{
-              id: '1',
-              productId: 'prod-1',
-              name: '測試茶葉',
-              price: 500,
-              quantity: 2,
-              image: null
-            }]
-          }
-        }))
-      })
+    await expect(page.getByRole('radio', { name: /電話確認訂單/ })).toBeChecked()
+    for (const name of [/信用卡/, /ATM 轉帳/, /超商代碼/]) {
+      await expect(page.getByRole('radio', { name })).toBeDisabled()
+    }
+  })
 
-      await page.goto('/zh-TW/checkout')
-      await page.waitForTimeout(2000)
+  test('必填欄位空白時顯示錯誤且不送出訂單', async ({ page }) => {
+    let orderRequests = 0
+    await page.route('**/api/v1/orders', async (route) => {
+      orderRequests++
+      await route.abort()
+    })
+    await openCheckout(page, [CART_ITEM])
 
-      // 如果在結帳頁面
-      if (page.url().includes('/checkout') && !page.url().includes('/login')) {
-        // 檢查訂單摘要相關元素
-        const summarySection = page.getByText(/訂單摘要|商品明細|Order Summary/i)
-        const totalText = page.getByText(/總計|合計|小計/i)
+    await page.getByRole('button', { name: '確認訂單', exact: true }).click()
 
-        const hasSummary = await summarySection.first().isVisible().catch(() => false)
-        const hasTotal = await totalText.first().isVisible().catch(() => false)
+    for (const message of [
+      '請輸入收件人姓名',
+      '請輸入聯絡電話',
+      '請輸入郵遞區號',
+      '請輸入詳細地址',
+    ]) {
+      await expect(page.getByText(message, { exact: true })).toBeVisible()
+    }
+    // '請選擇縣市' is also the placeholder option of the select
+    await expect(page.getByRole('paragraph').filter({ hasText: '請選擇縣市' })).toBeVisible()
+    expect(orderRequests).toBe(0)
+  })
 
-        // 結帳頁應該有訂單摘要
-        expect(hasSummary || hasTotal).toBeTruthy()
-      }
+  test('填完表單後送出正確的訂單內容並導向訂單頁', async ({ page }) => {
+    let order: unknown
+    await page.route('**/api/v1/orders', async (route) => {
+      order = route.request().postDataJSON()
+      await route.fulfill({ status: 201, json: { id: 'order-1' } })
+    })
+    await page.route('**/api/v1/cart', (route) => route.fulfill({ json: { items: [] } }))
+    // Without this the real API answers 401 and the page logs out mid-assertion
+    await page.route('**/api/v1/orders/order-1', (route) =>
+      route.fulfill({ status: 404, json: { message: 'stub' } })
+    )
+    await openCheckout(page, [CART_ITEM])
+
+    await page.getByPlaceholder('請輸入真實姓名').fill('王小明')
+    await page.getByPlaceholder('0912-345-678').fill('0912-345-678')
+    await page.getByRole('combobox').selectOption('嘉義縣')
+    await page.getByPlaceholder('例：100').fill('603')
+    await page.getByPlaceholder('路名、巷弄、樓層、門牌號碼').fill('測試路 1 號')
+    await page.getByRole('button', { name: '確認訂單', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/orders\/order-1$/)
+    expect(order).toMatchObject({
+      items: [{ productId: 'prod-1', quantity: 2 }],
+      shippingAddress: {
+        name: '王小明',
+        phone: '0912-345-678',
+        city: '嘉義縣',
+        postalCode: '603',
+        street: '測試路 1 號',
+      },
+      paymentMethod: 'STORE_CONTACT',
     })
   })
 })
