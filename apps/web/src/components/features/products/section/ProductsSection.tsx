@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { motion, useTransform } from 'framer-motion'
 import { useProducts } from '@/hooks/useProducts'
 import { ProductCard } from '../ProductCard'
@@ -37,6 +38,7 @@ export function ProductsSection({
   title,
   subtitle,
 }: ProductsSectionProps) {
+  const router = useRouter()
   const sectionRef = useRef<HTMLElement>(null)
   const { products, isLoading, error, refetch } = useProducts()
   const { scrollYProgress } = useElementScroll(sectionRef)
@@ -89,7 +91,10 @@ export function ProductsSection({
                     style={{ y: i % 2 === 0 ? evenCardY : oddCardY }}
                     className="w-full sm:w-[calc(50%-1rem)] md:w-[calc(33.333%-1.5rem)] lg:w-[calc(25%-1.5rem)] max-w-sm transform-gpu"
                   >
-                    <ProductCard product={product} />
+                    <ProductCard
+                      product={product}
+                      onProductClick={({ id }) => router.push(`/products/${id}`)}
+                    />
                   </motion.div>
                 ))}
               </motion.div>

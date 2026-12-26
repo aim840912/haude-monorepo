@@ -1,11 +1,11 @@
 import { test, expect, Page } from '@playwright/test'
 
 /**
- * Open the products page and return what the API really sent. In development
- * the page falls back to mock products when the API fails, so without this
+ * Open a page that lists products and return what the API really sent. In
+ * development it falls back to mock products when the API fails, so without this
  * check the tests would stay green while the API is down.
  */
-async function openProducts(page: Page) {
+async function openProducts(page: Page, path = '/zh-TW/products') {
   let products: { id: string; name: string; category: string }[] = []
 
   // Read the body while intercepting: after a navigation the browser may have
@@ -21,7 +21,7 @@ async function openProducts(page: Page) {
     await route.fulfill({ response })
   })
 
-  await page.goto('/zh-TW/products')
+  await page.goto(path)
   await expect.poll(() => products.length, { message: 'API returned no products' }).toBeGreaterThan(0)
   return products
 }
@@ -133,6 +133,17 @@ test.describe('購物流程', () => {
       await page.getByRole('link', { name: '選購高山茶' }).click()
 
       await expect(page).toHaveURL(/\/products$/)
+    })
+
+    test('首頁精選商品卡片點擊後開啟該商品', async ({ page }) => {
+      const [product] = await openProducts(page, '/zh-TW')
+
+      await page
+        .locator('#products')
+        .getByRole('heading', { name: product.name, exact: true })
+        .click()
+
+      await expect(page).toHaveURL(new RegExp(`/products/${product.id}$`))
     })
 
     test('導航欄應包含購物車連結', async ({ page }) => {
