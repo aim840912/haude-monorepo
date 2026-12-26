@@ -203,7 +203,7 @@ export default function PointsHistoryPage() {
             {isLoading ? '---' : currentPoints.toLocaleString()}
           </p>
           <p className="text-sm text-purple-200 mt-2">
-            積分可用於折抵消費金額（1 點 = NT$ 1）
+            折抵功能尚未開放，積分會持續累積
           </p>
         </div>
 
@@ -214,14 +214,6 @@ export default function PointsHistoryPage() {
             <li className="flex items-start gap-2">
               <ShoppingBag className="w-4 h-4 mt-0.5 text-green-600 flex-shrink-0" />
               <span>消費 NT$ 1 = 1 積分（依會員等級有倍率加成）</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Cake className="w-4 h-4 mt-0.5 text-pink-600 flex-shrink-0" />
-              <span>生日當月消費享雙倍積分</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <Clock className="w-4 h-4 mt-0.5 text-gray-500 flex-shrink-0" />
-              <span>積分有效期限為獲得後 1 年</span>
             </li>
           </ul>
         </div>
