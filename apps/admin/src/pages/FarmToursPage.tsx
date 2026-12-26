@@ -5,22 +5,7 @@ import { useFarmTours } from '../hooks/useFarmTours'
 import { FarmTourEditModal } from '../components/FarmTourEditModal'
 import { FarmTourBookingsModal } from '../components/FarmTourBookingsModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-
-// 狀態標籤樣式
-const statusStyles: Record<FarmTour['status'], string> = {
-  upcoming: 'bg-blue-100 text-blue-800',
-  ongoing: 'bg-green-100 text-green-800',
-  completed: 'bg-gray-100 text-gray-800',
-  cancelled: 'bg-red-100 text-red-800',
-}
-
-// 狀態中文名稱
-const statusLabels: Record<FarmTour['status'], string> = {
-  upcoming: '即將開始',
-  ongoing: '進行中',
-  completed: '已結束',
-  cancelled: '已取消',
-}
+import { EventStatusBadge } from '../components/EventStatusBadge'
 
 // 活動類型中文名稱
 const typeLabels: Record<FarmTour['type'], string> = {
@@ -156,7 +141,11 @@ export function FarmToursPage() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredTours.map((tour) => (
-                <tr key={tour.id} className="hover:bg-gray-50">
+                <tr
+                  key={tour.id}
+                  // Not on the site: fade everything except the status and the actions
+                  className={`hover:bg-gray-50 ${tour.isActive && !tour.isDraft ? '' : '[&>td:nth-last-child(n+3)]:opacity-50'}`}
+                >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className="font-medium text-gray-900">{tour.name}</span>
                   </td>
@@ -199,18 +188,7 @@ export function FarmToursPage() {
                     NT$ {tour.price?.toLocaleString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-1 text-xs font-medium rounded-full ${
-                        statusStyles[tour.status] || 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {statusLabels[tour.status] || tour.status}
-                    </span>
-                    {(tour.isDraft || tour.isActive === false) && (
-                      <span className="ml-2 px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">
-                        {tour.isDraft ? '草稿' : '已下架'}
-                      </span>
-                    )}
+                    <EventStatusBadge event={tour} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <button

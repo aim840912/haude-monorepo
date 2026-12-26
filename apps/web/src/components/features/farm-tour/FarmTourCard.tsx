@@ -2,7 +2,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Calendar, MapPin, Users, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
+import { getEventStatus } from '@haude/client/event-status'
+import { formatTourDate } from '@/lib/farm-tour-status'
 import { PLACEHOLDER_IMAGES } from '@/config/placeholder.config'
 import type { FarmTour } from '@haude/types'
 
@@ -19,7 +20,7 @@ interface FarmTourCardProps {
 export function FarmTourCard({ tour, className, onClick }: FarmTourCardProps) {
   const availableSpots = tour.maxParticipants - tour.currentParticipants
   const isFull = availableSpots <= 0
-  const status = getTourStatus(tour)
+  const status = getEventStatus(tour)
   const canBook = status === 'upcoming' && !isFull
 
   const typeLabels: Record<FarmTour['type'], string> = {

@@ -4,22 +4,7 @@ import type { Schedule } from '@haude/types'
 import { useSchedules } from '../hooks/useSchedules'
 import { ScheduleEditModal } from '../components/ScheduleEditModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-
-// 狀態標籤樣式
-const statusStyles: Record<Schedule['status'], string> = {
-  upcoming: 'bg-blue-100 text-blue-800',
-  ongoing: 'bg-green-100 text-green-800',
-  completed: 'bg-gray-100 text-gray-800',
-  cancelled: 'bg-red-100 text-red-800',
-}
-
-// 狀態中文名稱
-const statusLabels: Record<Schedule['status'], string> = {
-  upcoming: '即將開始',
-  ongoing: '進行中',
-  completed: '已結束',
-  cancelled: '已取消',
-}
+import { EventStatusBadge } from '../components/EventStatusBadge'
 
 export function SchedulesPage() {
   const [searchQuery, setSearchQuery] = useState('')
@@ -129,7 +114,11 @@ export function SchedulesPage() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredSchedules.map((schedule) => (
-                <tr key={schedule.id} className="hover:bg-gray-50">
+                <tr
+                  key={schedule.id}
+                  // Not on the site: fade everything except the status and the actions
+                  className={`hover:bg-gray-50 ${schedule.isActive ? '' : '[&>td:nth-last-child(n+3)]:opacity-50'}`}
+                >
                   <td className="px-6 py-4">
                     <div className="font-medium text-gray-900">{schedule.title}</div>
                     {schedule.specialOffer && (
@@ -173,18 +162,7 @@ export function SchedulesPage() {
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`px-2 py-1 text-xs font-medium rounded-full ${
-                        statusStyles[schedule.status] || 'bg-gray-100 text-gray-800'
-                      }`}
-                    >
-                      {statusLabels[schedule.status] || schedule.status}
-                    </span>
-                    {!schedule.isActive && (
-                      <span className="ml-2 px-2 py-1 text-xs font-medium rounded-full bg-gray-200 text-gray-700">
-                        已下架
-                      </span>
-                    )}
+                    <EventStatusBadge event={schedule} />
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <button

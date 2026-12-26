@@ -4,6 +4,7 @@
   "private": true,
   "description": "Browser code shared by apps/web and apps/admin. Ships TypeScript source; each app compiles it.",
   "exports": {
+    "./event-status": "./src/event-status.ts",
     "./session-refresh": "./src/session-refresh.ts",
     "./system-status": "./src/system-status.ts",
     "./toast": "./src/toast.tsx"

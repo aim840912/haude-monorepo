@@ -15,7 +15,8 @@ import {
 import { useFarmTour, useFarmTourBooking } from '@/hooks/useFarmTours'
 import { useAuthStore } from '@/stores/authStore'
 import { BookingForm, type BookingDetails } from '@/components/features/farm-tour/BookingForm'
-import { formatTourDate, getTourStatus } from '@/lib/farm-tour-status'
+import { getEventStatus } from '@haude/client/event-status'
+import { formatTourDate } from '@/lib/farm-tour-status'
 import { cn } from '@/lib/utils'
 import type { FarmTour } from '@haude/types'
 
@@ -61,7 +62,7 @@ export function FarmTourDetailClient({ tour: cachedTour, initialStatus }: FarmTo
   // Hydrate with the cached status, then switch to today's without a mismatch
   const status = useSyncExternalStore(
     subscribeNever,
-    () => getTourStatus(tour),
+    () => getEventStatus(tour),
     () => initialStatus
   )
   const { isAuthenticated, user } = useAuthStore()
