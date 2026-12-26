@@ -2,59 +2,14 @@
 
 import { useState } from 'react'
 import { SafeImage } from '@/components/ui/SafeImage'
-import { ShoppingBag, Loader2, Tag, X, Check, Gift, Crown, Award, Star, Truck } from 'lucide-react'
+import { ShoppingBag, Loader2, Tag, X, Check, Gift, Truck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { discountsApi } from '@/services/api'
 import { useCheckoutStore } from '@/stores/checkoutStore'
 import { useAuthStore } from '@/stores/authStore'
+import { useMemberBenefits } from '@/hooks/useMemberBenefits'
 import type { CartItem } from '@/stores/cartStore'
-import { calculateShippingFee, type MemberLevel } from '@haude/types'
-
-// 會員等級本地配置（與後端同步）
-const MEMBER_CONFIG: Record<
-  MemberLevel,
-  {
-    discountPercent: number
-    displayName: string
-    freeShipping: boolean
-    pointMultiplier: number
-    icon: typeof Crown
-    color: string
-  }
-> = {
-  NORMAL: {
-    discountPercent: 0,
-    displayName: '普通會員',
-    freeShipping: false,
-    pointMultiplier: 1,
-    icon: Star,
-    color: 'text-gray-500',
-  },
-  BRONZE: {
-    discountPercent: 5,
-    displayName: '銅卡會員',
-    freeShipping: false,
-    pointMultiplier: 1,
-    icon: Award,
-    color: 'text-amber-600',
-  },
-  SILVER: {
-    discountPercent: 10,
-    displayName: '銀卡會員',
-    freeShipping: false,
-    pointMultiplier: 1.5,
-    icon: Award,
-    color: 'text-slate-500',
-  },
-  GOLD: {
-    discountPercent: 15,
-    displayName: '金卡會員',
-    freeShipping: true,
-    pointMultiplier: 2,
-    icon: Crown,
-    color: 'text-yellow-600',
-  },
-}
+import { calculateShippingFee } from '@haude/types'
 
 interface OrderSummaryProps {
   items: CartItem[]
@@ -77,14 +32,13 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
     setIsValidatingDiscount,
     clearDiscount,
   } = useCheckoutStore()
-  const { user, isAuthenticated } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
+  const memberConfig = useMemberBenefits()
 
   const [inputCode, setInputCode] = useState('')
   const [error, setError] = useState('')
 
   // 會員等級與折扣計算
-  const memberLevel = (user?.memberLevel || 'NORMAL') as MemberLevel
-  const memberConfig = MEMBER_CONFIG[memberLevel]
   const memberDiscount = Math.floor((totalPrice * memberConfig.discountPercent) / 100)
   const hasFreeShipping = isAuthenticated && memberConfig.freeShipping
   const MemberIcon = memberConfig.icon
@@ -265,7 +219,7 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
         <div className="flex justify-between text-sm text-gray-600">
           <span>運費</span>
           <span className={hasFreeShipping ? 'text-blue-600' : shippingFee === 0 ? 'text-green-600' : ''}>
-            {hasFreeShipping ? '金卡免運' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
+            {hasFreeShipping ? '金卡免運' : memberConfig.isLoading ? '計算中…' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
           </span>
         </div>
         {discountAmount > 0 && (
@@ -280,7 +234,7 @@ export function OrderSummary({ items, totalItems, totalPrice, city, isSubmitting
         )}
         <div className="border-t pt-2 flex justify-between font-medium text-lg">
           <span>總計</span>
-          <span className="text-green-600">NT$ {finalTotal.toLocaleString()}</span>
+          <span className="text-green-600">{memberConfig.isLoading ? '計算中…' : `NT$ ${finalTotal.toLocaleString()}`}</span>
         </div>
       </div>
 

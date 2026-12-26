@@ -26,7 +26,19 @@ const CART_ITEM = {
   maxQuantity: 10,
 }
 
-async function openCheckout(page: Page, items: (typeof CART_ITEM)[]) {
+const NORMAL = { level: 'NORMAL', displayName: '普通會員', discountPercent: 0, freeShipping: false, pointMultiplier: 1 }
+const GOLD = { level: 'GOLD', displayName: '金卡會員', discountPercent: 15, freeShipping: true, pointMultiplier: 2 }
+
+async function openCheckout(page: Page, items: (typeof CART_ITEM)[], member = NORMAL) {
+  await page.route('**/members/me/level', (route) =>
+    route.fulfill({
+      json: member,
+      headers: {
+        'access-control-allow-origin': new URL(page.url()).origin,
+        'access-control-allow-credentials': 'true',
+      },
+    })
+  )
   await page.evaluate(
     ({ auth, cart }) => {
       localStorage.setItem('auth-storage', JSON.stringify(auth))
@@ -78,6 +90,12 @@ test.describe('結帳流程', () => {
     await openCheckout(page, [{ ...CART_ITEM, quantity: 1 }])
 
     await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 560')
+  })
+
+  test('金卡會員未滿門檻也免運，並套用會員折扣', async ({ page }) => {
+    await openCheckout(page, [{ ...CART_ITEM, quantity: 1 }], GOLD)
+
+    await expect(page.getByText('總計', { exact: true }).locator('..')).toContainText('NT$ 425')
   })
 
   test('付款方式只開放電話確認訂單', async ({ page }) => {

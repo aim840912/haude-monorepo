@@ -2,54 +2,14 @@
 
 import Link from 'next/link'
 import { SafeImage } from '@/components/ui/SafeImage'
-import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Crown, Award, Star } from 'lucide-react'
+import { ShoppingCart, Trash2, Plus, Minus, ArrowRight } from 'lucide-react'
 import { useCartStore, useTotalItems, useTotalPrice } from '@/stores/cartStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useToast } from '@haude/client/toast'
 import { Breadcrumb } from '@/components/ui/navigation'
 import { cn } from '@/lib/utils'
-import { calculateShippingFee, type MemberLevel } from '@haude/types'
-
-// 會員折扣本地配置（與後端 MemberLevelConfig 同步）
-const MEMBER_DISCOUNT_CONFIG: Record<
-  MemberLevel,
-  {
-    discountPercent: number
-    displayName: string
-    freeShipping: boolean
-    icon: typeof Crown
-    color: string
-  }
-> = {
-  NORMAL: {
-    discountPercent: 0,
-    displayName: '普通會員',
-    freeShipping: false,
-    icon: Star,
-    color: 'text-gray-500',
-  },
-  BRONZE: {
-    discountPercent: 5,
-    displayName: '銅卡會員',
-    freeShipping: false,
-    icon: Award,
-    color: 'text-amber-600',
-  },
-  SILVER: {
-    discountPercent: 10,
-    displayName: '銀卡會員',
-    freeShipping: false,
-    icon: Award,
-    color: 'text-slate-500',
-  },
-  GOLD: {
-    discountPercent: 15,
-    displayName: '金卡會員',
-    freeShipping: true,
-    icon: Crown,
-    color: 'text-yellow-600',
-  },
-}
+import { useMemberBenefits } from '@/hooks/useMemberBenefits'
+import { calculateShippingFee } from '@haude/types'
 
 /**
  * 購物車頁面
@@ -61,7 +21,8 @@ const MEMBER_DISCOUNT_CONFIG: Record<
  */
 export default function CartPage() {
   const { items, removeItem, updateQuantity, clearCart } = useCartStore()
-  const { user, isAuthenticated } = useAuthStore()
+  const { isAuthenticated } = useAuthStore()
+  const memberConfig = useMemberBenefits()
   const { error: showError } = useToast()
   const totalItems = useTotalItems()
   const totalPrice = useTotalPrice()
@@ -92,8 +53,6 @@ export default function CartPage() {
   }
 
   // 取得會員等級與折扣資訊
-  const memberLevel = (user?.memberLevel || 'NORMAL') as MemberLevel
-  const memberConfig = MEMBER_DISCOUNT_CONFIG[memberLevel]
   const memberDiscount = Math.floor((totalPrice * memberConfig.discountPercent) / 100)
   const hasMemberDiscount = isAuthenticated && memberConfig.discountPercent > 0
   const hasFreeShipping = isAuthenticated && memberConfig.freeShipping
@@ -256,14 +215,16 @@ export default function CartPage() {
                 <div className="flex justify-between text-gray-600">
                   <span>運費</span>
                   <span className={hasFreeShipping ? 'text-green-600' : ''}>
-                    {hasFreeShipping ? '金卡免運' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
+                    {hasFreeShipping ? '金卡免運' : memberConfig.isLoading ? '計算中…' : shippingFee === 0 ? '免運費' : `NT$ ${shippingFee}`}
                   </span>
                 </div>
 
                 <div className="border-t pt-3 flex justify-between font-medium text-lg">
                   <span>總計</span>
                   <span className="text-green-600">
-                    NT$ {(totalPrice - memberDiscount + shippingFee).toLocaleString()}
+                    {memberConfig.isLoading
+                      ? '計算中…'
+                      : `NT$ ${(totalPrice - memberDiscount + shippingFee).toLocaleString()}`}
                   </span>
                 </div>
 

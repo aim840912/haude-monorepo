@@ -42,8 +42,18 @@ test.describe('登入過期', () => {
     await expect(page.getByRole('heading', { level: 1, name: products[0].name })).toBeVisible()
   })
 
-  test('在購物車改數量時導去登入，不是只顯示空購物車', async ({ page }) => {
+  test('購物車開著時登入過期，改數量會導去登入，不是只顯示空購物車', async ({ page }) => {
     await returnWithExpiredSession(page)
+    // Still signed in when the page opened
+    await page.route('**/members/me/level', (route) =>
+      route.fulfill({
+        json: { level: 'NORMAL', displayName: '普通會員', discountPercent: 0, freeShipping: false, pointMultiplier: 1 },
+        headers: {
+          'access-control-allow-origin': new URL(page.url()).origin,
+          'access-control-allow-credentials': 'true',
+        },
+      })
+    )
     await page.route('**/api/v1/cart**', (route) =>
       route.fulfill({ status: 401, json: { statusCode: 401, message: 'Unauthorized' } })
     )
@@ -64,7 +74,7 @@ test.describe('登入過期', () => {
   })
 
   // /payment-result is not behind ProtectedRoute and needs its query string back
-  for (const path of ['/orders', '/account/membership', '/payment-result?orderId=abc']) {
+  for (const path of ['/cart', '/orders', '/account/membership', '/payment-result?orderId=abc']) {
     test(`需要登入的 ${path} 導去登入並記住原頁`, async ({ page }) => {
       await returnWithExpiredSession(page)
 
