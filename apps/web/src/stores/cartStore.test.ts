@@ -271,6 +271,19 @@ describe('cartStore', () => {
       expect(useCartStore.getState().items).toHaveLength(0)
     })
 
+    it('送出時才發現登入過期，商品留在本地購物車，等登入後合併', async () => {
+      vi.mocked(api.post).mockImplementation(async () => {
+        vi.mocked(isAuthenticated).mockReturnValue(false) // the API client logs out on a dead session
+        throw new Error('401')
+      })
+
+      await act(() => useCartStore.getState().addItem(createMockProduct({ id: 'prod-1', stock: 10 }), 3))
+
+      const { items, isLoading } = useCartStore.getState()
+      expect(items).toEqual([expect.objectContaining({ productId: 'prod-1', quantity: 3 })])
+      expect(isLoading).toBe(false)
+    })
+
     it('API 錯誤時應該拋出例外', async () => {
       const product = createMockProduct()
       const error = new Error('Network error')

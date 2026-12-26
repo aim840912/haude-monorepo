@@ -92,22 +92,8 @@ export const useCartStore = create<CartState>()(
         const imageUrl = product.images[0]?.storageUrl
         const stock = product.stock
 
-        if (isAuthenticated()) {
-          // 已登入：呼叫後端 API
-          try {
-            set({ isLoading: true })
-            const { data } = await api.post('/cart/items', {
-              productId: product.id,
-              quantity,
-            })
-            set({ items: mapApiCartToItems(data), isLoading: false })
-          } catch (error) {
-            logger.error('加入購物車失敗', { error })
-            set({ isLoading: false })
-            throw error
-          }
-        } else {
-          // 未登入：本地儲存
+        // 未登入：本地儲存
+        const addLocally = () => {
           const { items } = get()
           const existingIndex = items.findIndex(item => item.productId === product.id)
 
@@ -135,6 +121,31 @@ export const useCartStore = create<CartState>()(
           } else {
             set({ items: [...items, cartItem], lastUpdatedAt: Date.now() })
           }
+        }
+
+        if (isAuthenticated()) {
+          // 已登入：呼叫後端 API
+          try {
+            set({ isLoading: true })
+            const { data } = await api.post('/cart/items', {
+              productId: product.id,
+              quantity,
+            })
+            set({ items: mapApiCartToItems(data), isLoading: false })
+          } catch (error) {
+            // The session had expired: the API client has logged out and is opening the
+            // login page. Keep the item here; it is merged into the account after login.
+            if (!isAuthenticated()) {
+              set({ isLoading: false })
+              addLocally()
+              return
+            }
+            logger.error('加入購物車失敗', { error })
+            set({ isLoading: false })
+            throw error
+          }
+        } else {
+          addLocally()
         }
       },
 

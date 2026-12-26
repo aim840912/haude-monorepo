@@ -27,7 +27,7 @@ const isLoggedIn = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('auth-storage') ?? '{}').state?.isAuthenticated)
 
 test.describe('登入過期', () => {
-  test('公開的商品頁照常能看，加入購物車時才導去登入', async ({ page }) => {
+  test('公開的商品頁照常能看，加入購物車時導去登入，商品不會不見', async ({ page }) => {
     const products = await (await page.request.get('/api/v1/products')).json()
     const product = products.find((p: { stock: number }) => p.stock > 0)
     const path = `/products/${product.id}`
@@ -43,6 +43,8 @@ test.describe('登入過期', () => {
       (url) => url.pathname === '/login' && url.searchParams.get('from') === path
     )
     expect(await isLoggedIn(page)).toBe(false)
+    const cart = await page.evaluate(() => JSON.parse(localStorage.getItem('cart-storage') ?? '{}').state?.items)
+    expect(cart).toEqual([expect.objectContaining({ productId: product.id, quantity: 1 })])
   })
 
   test('購物車開著時登入過期，改數量會導去登入，不是只顯示空購物車', async ({ page }) => {
