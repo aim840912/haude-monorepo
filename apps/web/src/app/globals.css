@@ -955,6 +955,35 @@ body {
   animation: smoke-rise 4s ease-out infinite;
 }
 
+/* 倒茶水流的流動光澤 — 位移量等於一組 dasharray（14 + 22） */
+@keyframes tea-flow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.animate-tea-flow {
+  animation: tea-flow 0.45s linear infinite;
+}
+
+/* 茶湯水面漣漪 */
+@keyframes tea-ripple {
+  from {
+    transform: scale(0.15);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-tea-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tea-ripple 1.6s ease-out infinite;
+}
+
 /* 金色光暈效果 - 用於重點元素 */
 @keyframes gold-glow {
   0%,
